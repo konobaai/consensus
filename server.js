@@ -282,8 +282,10 @@ function send(socket) {
   socket.data.last = json;
   socket.emit('state', { ...v, serverNow: Date.now() });
 }
-function broadcast() {
-  for (const s of io.sockets.sockets.values()) send(s);
+// only: the player ids whose screens an event can change; omitted = everyone, host included.
+// With 80 phones, rebuilding every view on each drag was the main CPU cost.
+function broadcast(only) {
+  for (const s of io.sockets.sockets.values()) if (!only || only.has(s.data.pid)) send(s);
   save();
 }
 
@@ -332,12 +334,13 @@ io.on('connection', async (socket) => {
   broadcast();
 });
 
-// handler(fn) wraps socket events: fn returns an error string or nothing; ack gets {ok, error}.
-const handler = (fn) => async (arg, ack) => {
+// handler(fn, scope) wraps socket events: fn returns an error string or nothing; ack gets {ok, error}.
+// scope() optionally narrows who gets the new state (see broadcast).
+const handler = (fn, scope) => async (arg, ack) => {
   let error;
   try { error = await fn(arg ?? {}); } catch (e) { error = e.message; }
   if (typeof ack === 'function') ack(error ? { ok: false, error } : { ok: true });
-  broadcast();
+  broadcast(scope?.());
 };
 
 function registerPlayer(socket) {
@@ -403,6 +406,9 @@ function registerPlayer(socket) {
       if (!next) return ERR.phase;
       S.round.team[team.id] = next;
     } else return ERR.phase;
+  }, () => { // a drag changes only the mover's screen (individual) or their team's screens (team)
+    const team = teamOf(pid);
+    return new Set(S.phase === 'team' && team ? membersOf(team.id).map((p) => p.id) : [pid]);
   }));
 }
 
