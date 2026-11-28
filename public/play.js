@@ -1,4 +1,4 @@
-import { h, bi, t, syncClock, timer, itemCard, phaseLabel } from './common.js';
+import { h, bi, t, syncClock, timer, itemCard, phaseLabel, inline, section, bars } from './common.js';
 
 const urlSession = new URLSearchParams(location.search).get('s');
 // Not crypto.randomUUID: that needs https, and local testing runs on plain http.
@@ -57,10 +57,14 @@ function render() {
   app.replaceChildren(screen);
 }
 
+const bar = (name, phase) => h('header', { class: 'bar' }, h('strong', null, name), phase);
+
 function ended() {
-  return h('main', { class: 'center' },
-    h('h1', null, t('세션이 종료되었습니다', 'セッションは終了しました')),
-    h('p', null, t('화면의 새 QR 코드를 스캔해 주세요.', '画面の新しいQRコードを読み取ってください。')),
+  return h('main', { class: 'center hero' },
+    h('div', { class: 'logo-wrap' }, h('img', { class: 'logo', src: '/brand/logo-primary.svg', alt: 'Consensus' })),
+    h('div', { class: 'panel' },
+      h('h2', null, t('세션이 종료되었습니다', 'セッションは終了しました')),
+      h('p', null, t('화면의 새 QR 코드를 스캔해 주세요.', '画面の新しいQRコードを読み取ってください。'))),
   );
 }
 
@@ -70,11 +74,15 @@ function nameScreen() {
     const name = ui.form.name ?? localStorage.getItem('name') ?? '';
     if (await emit('setName', { name })) localStorage.setItem('name', name.trim());
   };
-  return h('main', { class: 'center' },
-    h('img', { class: 'logo', src: '/brand/logo-primary.svg', alt: 'Consensus' }),
-    h('p', { class: 'tagline' }, t('순위 합의 게임', '順位合意ゲーム')),
-    h('form', { onsubmit: submit, class: 'stack' },
-      h('label', null, t('닉네임', 'ニックネーム')),
+  return h('main', { class: 'center hero' },
+    h('div', { class: 'logo-wrap' },
+      h('img', { class: 'burst', src: '/brand/burst.svg', alt: '' }),
+      h('img', { class: 'logo', src: '/brand/logo-primary.svg', alt: 'Consensus' })),
+    h('p', { class: 'tagline-en' }, 'THINK. TALK. ALIGN.'),
+    h('p', { class: 'subtitle' }, inline('순위 합의 게임', '順位合意ゲーム')),
+    h('span', { class: 'tag' }, "LET'S AGREE!"),
+    h('form', { onsubmit: submit, class: 'panel stack' },
+      h('label', null, inline('닉네임', 'ニックネーム')),
       input('name', { maxlength: 16, required: true, autocomplete: 'nickname', value: localStorage.getItem('name') || '' }),
       h('button', { class: 'primary' }, t('시작하기', 'はじめる')),
     ),
@@ -97,46 +105,59 @@ function home() {
   const pinInput = (key) => input(key, { inputmode: 'numeric', pattern: '\\d{4}', maxlength: 4, required: true, autocomplete: 'off', placeholder: '0000' });
 
   return h('main', null,
-    h('header', { class: 'bar' }, h('strong', null, s.me.name), phaseLabel(s.phase)),
-    h('h2', null, t('팀 선택', 'チームを選ぶ')),
+    bar(s.me.name, phaseLabel(s.phase)),
+    section('팀 선택', 'チームを選ぶ'),
     s.teams.length
       ? h('ul', { class: 'team-list' }, s.teams.map((team) => h('li', null,
         h('button', { class: 'team-btn', onclick: () => { ui.joining = team; ui.form.pin = ''; render(); } },
-          h('span', { class: 'team-name' }, team.name), h('span', { class: 'muted' }, `👤 ${team.members}`)))))
+          h('span', { class: 'team-name' }, team.name), h('span', { class: 'chip' }, `👤 ${team.members}`)))))
       : h('p', { class: 'muted' }, t('아직 팀이 없어요. 대표자가 팀을 만들어 주세요.', 'まだチームがありません。代表者がチームを作ってください。')),
 
     s.phase !== 'lobby'
       ? h('p', { class: 'muted' }, t('게임 진행 중에는 새 팀을 만들 수 없어요.', 'ゲーム中は新しいチームを作れません。'))
       : ui.creating
-        ? h('form', { class: 'card stack', onsubmit: create },
+        ? h('form', { class: 'card stack', onsubmit: create, style: 'margin-top:1em' },
           h('h3', null, t('팀 만들기 (대표자)', 'チームを作る(代表者)')),
-          h('label', null, t('팀 이름', 'チーム名')), input('teamName', { maxlength: 20, required: true }),
-          h('label', null, t('팀 비밀번호 (숫자 4자리)', 'チームのパスワード(数字4桁)')), pinInput('newPin'),
+          h('label', null, inline('팀 이름', 'チーム名')), input('teamName', { maxlength: 20, required: true }),
+          h('label', null, inline('비밀번호 숫자 4자리', 'パスワード数字4桁')), pinInput('newPin'),
           h('div', { class: 'row' },
             h('button', { type: 'button', onclick: () => { ui.creating = false; render(); } }, t('취소', 'キャンセル')),
             h('button', { class: 'primary' }, t('만들기', '作成'))))
         : h('button', { class: 'ghost-btn', onclick: () => { ui.creating = true; render(); } }, t('+ 새 팀 만들기 (대표자)', '+ 新しいチームを作る(代表者)')),
+    section('게임 방법', '遊び方'),
+    howTo(),
 
     ui.joining && h('div', { class: 'modal' }, h('form', { class: 'card stack', onsubmit: join },
       h('h3', null, t(`'${ui.joining.name}' 팀이 맞습니까?`, `「${ui.joining.name}」チームで合っていますか?`)),
-      h('label', null, t('팀 비밀번호', 'チームのパスワード')), pinInput('pin'),
+      h('label', null, inline('팀 비밀번호', 'チームのパスワード')), pinInput('pin'),
       h('div', { class: 'row' },
         h('button', { type: 'button', onclick: () => { ui.joining = null; render(); } }, t('아니요', 'いいえ')),
         h('button', { class: 'primary' }, t('네, 들어가기', 'はい、参加する'))))),
   );
 }
 
+// THINK → TALK → ALIGN: the game in three chips (the kit's tagline doubles as the rules).
+const howTo = () => h('section', { class: 'card how' },
+  h('ol', null,
+    h('li', null, h('span', { class: 'chip cyan' }, 'THINK'), t('혼자 순서 정하기', 'ひとりで並べる')),
+    h('li', null, h('span', { class: 'chip pink' }, 'TALK'), t('팀이 함께 정하기', 'みんなで決める')),
+    h('li', null, h('span', { class: 'chip yellow' }, 'ALIGN'), t('정답과 비교', '正解と比べる'))));
+
 function teamLobby() {
   const { team } = state;
   return h('main', null,
-    h('header', { class: 'bar' }, h('strong', null, state.me.name), phaseLabel('lobby')),
-    h('h1', { class: 'team-title' }, team.name),
-    h('ul', { class: 'members' }, team.members.map((m) => h('li', null, m.leader ? '👑 ' : '👤 ', m.name))),
-    team.isLeader
-      ? h('button', { class: team.ready ? 'ready-on' : 'primary', onclick: () => emit('ready', { ready: !team.ready }) },
-        team.ready ? t('✓ 준비 완료 · 취소', '✓ 準備完了・取り消し') : t('모두 모이면 준비 완료', '全員そろったら準備完了'))
-      : h('p', { class: team.ready ? 'ok' : 'muted' }, team.ready ? t('✓ 준비 완료', '✓ 準備完了') : t('대표자가 준비 완료를 누르길 기다리는 중', '代表者の準備完了を待っています')),
+    bar(state.me.name, phaseLabel('lobby')),
+    h('section', { class: 'panel center-text', style: 'margin-top:0.8em' },
+      h('span', { class: 'chip solid' }, 'TEAM'),
+      h('h1', { class: 'team-title' }, team.name),
+      bars(),
+      h('ul', { class: 'members' }, team.members.map((m) => h('li', null, m.leader ? '👑 ' : '👤 ', m.name))),
+      team.isLeader
+        ? h('button', { class: team.ready ? 'ready-on' : 'primary', onclick: () => emit('ready', { ready: !team.ready }) },
+          team.ready ? t('✓ 준비 완료 · 취소', '✓ 準備完了・取り消し') : t('모두 모이면 준비 완료', '全員そろったら準備完了'))
+        : h('p', { class: team.ready ? 'ok' : 'muted' }, team.ready ? t('✓ 준비 완료', '✓ 準備完了') : t('대표자가 준비 완료를 누르길 기다리는 중', '代表者の準備完了を待っています'))),
     h('p', { class: 'muted center-text' }, t('사회자가 시작하면 문제가 나와요.', '司会者がスタートすると問題が表示されます。')),
+    howTo(),
     h('button', {
       class: 'danger leave',
       onclick: () => confirm(team.isLeader && team.members.length > 1
@@ -149,12 +170,12 @@ function teamLobby() {
 function topicHeader(topic) {
   // Folded by default so the list fits the screen; tap to read the scenario.
   const sit = h('details', { class: 'situation', open: ui.open.has('sit') },
-    h('summary', null, t('상황 설명', '状況説明')), h('p', null, bi(topic.situation)));
+    h('summary', null, inline('상황 설명', '状況説明')), h('p', null, bi(topic.situation)));
   sit.addEventListener('toggle', () => (sit.open ? ui.open.add('sit') : ui.open.delete('sit')));
   return h('section', { class: 'topic' },
     h('h2', null, bi(topic.title)),
-    sit,
     h('p', { class: 'criterion' }, '📏 ', bi(topic.criterion)),
+    sit,
   );
 }
 
@@ -167,7 +188,7 @@ function orderList(order, topic, cls = 'plain', hot) {
 function hotBox(hot, byId) {
   if (!hot.length) return h('p', { class: 'hint' }, t('팀원 의견이 거의 같아요 👍', 'みんなの意見はほぼ同じ 👍'));
   const box = h('details', { class: 'hot-box', open: !ui.open.has('hot-closed') },
-    h('summary', null, '🔥 ', t('의견이 갈린 항목', '意見が分かれた項目')),
+    h('summary', null, '🔥 ', inline('의견이 갈린 항목', '意見が分かれた項目')),
     h('ul', null, hot.map((d) => h('li', null,
       h('span', { class: 'hot-name' }, byId[d.id].emoji ? `${byId[d.id].emoji} ` : '', bi(byId[d.id].name)),
       h('span', { class: 'hot-ranks' }, d.ranks.map((r) => h('span', { class: 'chip' }, r.name, h('b', null, r.rank))))))));
@@ -201,19 +222,25 @@ function arrange() {
   const { round, phase } = state;
   const isTeam = phase === 'team';
   const byId = Object.fromEntries(round.topic.items.map((i) => [i.id, i]));
+  // The ranking card from the reference: YOUR RANK (THINK) alone, TEAM RANK (TALK) together.
   return h('main', null,
     h('header', { class: 'bar sticky' }, phaseLabel(phase), timer(round.endsAt)),
     topicHeader(round.topic),
-    h('p', { class: 'hint' }, isTeam
-      ? t('팀이 함께 순서를 정해요 · 실시간 공유', 'チームで並べよう・リアルタイム共有')
-      : t('혼자 순서를 정해요 · 길게 눌러 이동', 'ひとりで並べよう・長押しで移動')),
     isTeam && round.disputed && hotBox(round.disputed, byId),
-    isTeam
-      ? (round.teamOrder && sortable(round.teamOrder, round.topic, new Set(round.disputed?.map((d) => d.id))))
-      : (round.myOrder ? sortable(round.myOrder, round.topic) : noAnswer()),
-    isTeam && round.aggregate && details('agg', t('통합 랭킹 (평균 순위)', '統合ランキング(平均順位)'),
+    h('section', { class: 'card rank-card' },
+      h('div', { class: 'card-head' },
+        h('h3', null, isTeam ? inline('팀 순위', 'チームの順位') : inline('내 순위', '自分の順位')),
+        isTeam ? h('span', { class: 'chip pink' }, 'TALK') : h('span', { class: 'chip cyan' }, 'THINK')),
+      isTeam ? bars() : null,
+      h('p', { class: 'hint' }, isTeam
+        ? inline('실시간 공유', 'リアルタイム共有')
+        : inline('길게 눌러 이동', '長押しで移動')),
+      isTeam
+        ? (round.teamOrder && sortable(round.teamOrder, round.topic, new Set(round.disputed?.map((d) => d.id))))
+        : (round.myOrder ? sortable(round.myOrder, round.topic) : noAnswer())),
+    isTeam && round.aggregate && details('agg', inline('통합 랭킹 (평균 순위)', '統合ランキング(平均順位)'),
       h('ol', { class: 'rank-list plain' }, round.aggregate.map((a) => itemCard(byId[a.id], h('span', { class: 'avg' }, a.avg == null ? '-' : `${a.avg.toFixed(1)}`))))),
-    isTeam && details('mine', t('내 답안 확인', '自分の答えを確認'), round.myOrder ? orderList(round.myOrder, round.topic) : noAnswer()),
+    isTeam && details('mine', inline('내 답안 확인', '自分の答えを確認'), round.myOrder ? orderList(round.myOrder, round.topic) : noAnswer()),
   );
 }
 
@@ -222,26 +249,28 @@ const noAnswer = () => h('p', { class: 'muted' }, t('이번 문제의 개인 답
 function waiting() {
   const { round, team } = state;
   return h('main', null,
-    h('header', { class: 'bar' }, h('strong', null, team.name), phaseLabel(state.phase)),
-    h('div', { class: 'center big-msg' },
+    bar(team.name, phaseLabel(state.phase)),
+    h('section', { class: 'panel center big-msg' },
+      h('span', { class: 'chip yellow' }, 'ALIGN'),
       h('div', { class: 'big-emoji' }, '📮'),
       h('h1', null, t('제출 완료!', '提出完了!')),
       h('p', null, t('사회자의 발표를 기다려 주세요.', '司会者の発表をお待ちください。'))),
-    round?.teamOrder && details('final', t('우리 팀 최종 답안', 'チームの最終回答'), orderList(round.teamOrder, round.topic)),
-    round && details('mine', t('내 답안 확인', '自分の答えを確認'), round.myOrder ? orderList(round.myOrder, round.topic) : noAnswer()),
+    round?.teamOrder && details('final', inline('우리 팀 최종 답안', 'チームの最終回答'), orderList(round.teamOrder, round.topic)),
+    round && details('mine', inline('내 답안 확인', '自分の答えを確認'), round.myOrder ? orderList(round.myOrder, round.topic) : noAnswer()),
   );
 }
 
 function result() {
   const r = state.result;
   return h('main', null,
-    h('header', { class: 'bar' }, h('strong', null, state.team.name), phaseLabel(state.phase)),
-    h('div', { class: 'center big-msg' },
+    bar(state.team.name, phaseLabel(state.phase)),
+    h('section', { class: 'panel center big-msg' },
+      h('span', { class: 'chip solid' }, inline('이번 문제', '今回')),
       h('div', { class: 'big-emoji' }, r.rank === 1 ? '🏆' : r.rank <= 3 ? '🎉' : '👏'),
       h('div', { class: 'rank-big' }, `${r.rank}`, h('small', null, ` / ${r.teamCount}`)),
-      t(`이번 문제 ${r.rank}위 · ${r.score}점`, `今回 ${r.rank}位 · ${r.score}点`),
+      t(`${r.rank}위 · ${r.score}점`, `${r.rank}位 · ${r.score}点`),
       h('p', { class: 'muted' }, t('점수가 낮을수록 정답에 가까워요', '点数が低いほど正解に近い'))),
-    r.rounds > 1 && r.total != null && h('div', { class: 'card center-text' },
+    r.rounds > 1 && r.total != null && h('div', { class: 'card center-text', style: 'margin-top:0.8em' },
       t(`누적 ${r.totalRank}위 · ${r.total}점 (${r.rounds}문제)`, `累計 ${r.totalRank}位 · ${r.total}点(${r.rounds}問)`)),
   );
 }
@@ -249,14 +278,15 @@ function result() {
 function finalScreen() {
   const f = state.final;
   return h('main', null,
-    h('header', { class: 'bar' }, h('strong', null, state.team?.name ?? state.me.name), phaseLabel('final')),
-    h('div', { class: 'center big-msg' },
+    bar(state.team?.name ?? state.me.name, phaseLabel('final')),
+    h('section', { class: 'panel center big-msg' },
+      h('span', { class: 'tag' }, f.myRank === 1 ? 'MVP!' : 'GOOD GAME!'),
       h('div', { class: 'big-emoji' }, f.myRank === 1 ? '👑' : '🏁'),
       f.teamRank && [
         h('div', { class: 'rank-big' }, `${f.teamRank}`, h('small', null, ` / ${f.teamCount}`)),
         t(`팀 최종 ${f.teamRank}위 · ${f.teamScore}점 (${f.rounds}문제)`, `チーム最終 ${f.teamRank}位 · ${f.teamScore}点(${f.rounds}問)`),
       ]),
-    h('div', { class: 'card center-text' },
+    h('div', { class: 'card center-text', style: 'margin-top:0.8em' },
       f.myRank
         ? t(`개인 ${f.myRank}위 / ${f.playerCount}명 · ${f.myScore}점`, `個人 ${f.myRank}位 / ${f.playerCount}人 · ${f.myScore}点`)
         : t('개인 기록이 없어요', '個人の記録はありません'),

@@ -1,4 +1,4 @@
-import { h, bi, t, syncClock, timer, itemCard, phaseLabel } from './common.js';
+import { h, bi, t, syncClock, timer, itemCard, phaseLabel, inline, section, bars } from './common.js';
 
 const key = new URLSearchParams(location.search).get('key') || '';
 const socket = io({ auth: { role: 'host', key, origin: location.origin } });
@@ -43,19 +43,23 @@ function lobby() {
     emit('start');
   };
   return h('main', { class: 'lobby' },
-    h('section', { class: 'qr-box' },
+    h('section', { class: 'qr-box card' },
+      h('div', { class: 'card-head' }, h('span', { class: 'section-pill' }, inline('QR로 참가', 'QRで参加')), h('span', { class: 'chip' }, `👤 ${s.playerCount}`)),
       s.qr ? h('img', { src: s.qr, alt: 'QR' }) : null,
       h('div', { class: 'join-url' }, s.joinUrl),
-      h('p', null, t('QR을 스캔해서 참가하세요', 'QRを読み取って参加してください')),
-      h('p', { class: 'muted' }, `👤 ${s.playerCount}`),
+      bars(),
     ),
     h('section', { class: 'lobby-side' },
-      h('h2', null, t(`팀 (준비 ${ready}/${s.teams.length})`, `チーム(準備 ${ready}/${s.teams.length})`)),
+      h('div', { class: 'lobby-hero' },
+        h('img', { class: 'burst', src: '/brand/burst.svg', alt: '' }),
+        h('span', { class: 'tag' }, "LET'S AGREE!"),
+        h('p', { class: 'tagline-en' }, 'THINK. TALK. ALIGN.')),
+      h('div', { class: 'section' }, h('span', { class: 'section-pill' }, inline('팀', 'チーム')), h('span', { class: 'chip' }, inline(`준비 ${ready}/${s.teams.length}`, `準備 ${ready}/${s.teams.length}`))),
       s.teams.length
         ? h('ul', { class: 'team-grid' }, s.teams.map((x) => h('li', { class: x.ready ? 'is-ready' : '' },
-          h('strong', null, x.name), h('span', null, `👤 ${x.members}`), x.ready ? h('span', { class: 'ok' }, '✓') : null)))
+          h('strong', null, x.name), h('span', { class: 'chip' }, `👤 ${x.members}`), x.ready ? h('span', { class: 'ready-dot' }, '✓') : null)))
         : h('p', { class: 'muted' }, t('팀을 기다리는 중…', 'チームを待っています…')),
-      h('div', { class: 'start-box card' },
+      h('div', { class: 'start-box panel' },
         h('label', null, t(`${s.nextRoundNo}번 문제 주제`, `第${s.nextRoundNo}問のトピック`)),
         h('select', { onchange: (e) => emit('selectTopic', { id: e.target.value }) },
           !s.topics.length ? h('option', null, '—') : null,
@@ -85,8 +89,8 @@ function playing() {
   return h('main', { class: 'playing' },
     h('div', { class: 'play-top' },
       topicBlock(round.topic),
-      h('div', { class: 'timer-box' },
-        phaseLabel(phase),
+      h('div', { class: 'timer-box card' },
+        h('div', { class: 'card-head' }, phaseLabel(phase), phase === 'individual' ? h('span', { class: 'chip cyan' }, 'THINK') : h('span', { class: 'chip pink' }, 'TALK')),
         timer(round.endsAt),
         h('div', { class: 'row' },
           h('button', { onclick: () => emit('extend', { seconds: 30 }) }, '+30s'),
@@ -108,10 +112,12 @@ function playing() {
 
 function submitted() {
   return h('main', { class: 'center' },
-    h('div', { class: 'big-emoji' }, '📮'),
-    h('h1', null, t('모든 팀 제출 완료!', '全チーム提出完了!')),
-    h('p', null, bi(state.round.topic.title)),
-    h('button', { class: 'primary big', onclick: () => emit('reveal') }, t('결과 발표', '結果発表')),
+    h('section', { class: 'panel center-text submitted-panel' },
+      h('span', { class: 'chip yellow' }, 'ALIGN'),
+      h('div', { class: 'big-emoji' }, '📮'),
+      h('h1', null, t('모든 팀 제출 완료!', '全チーム提出完了!')),
+      h('p', null, bi(state.round.topic.title)),
+      h('button', { class: 'primary big', onclick: () => emit('reveal') }, t('결과 발표', '結果発表'))),
   );
 }
 
@@ -126,9 +132,10 @@ function reveal() {
       style: `grid-template-rows: repeat(${Math.ceil(answer.items.length / 2)}, auto)`,
     }, answer.items.map((it, i) =>
       h('li', { class: animate ? 'item reveal-in' : 'item', style: `animation-delay:${(answer.items.length - 1 - i) * 0.35}s` },
-        it.image ? h('img', { class: 'thumb', src: it.image, alt: '' }) : it.emoji ? h('span', { class: 'emoji' }, it.emoji) : null,
-        h('div', { class: 'item-text' }, bi(it.name)),
-        it.fact ? h('div', { class: 'fact' }, bi(it.fact)) : null))),
+        h('div', { class: 'item-body' },
+          it.image ? h('img', { class: 'thumb', src: it.image, alt: '' }) : it.emoji ? h('span', { class: 'emoji' }, it.emoji) : null,
+          h('div', { class: 'item-text' }, bi(it.name)),
+          it.fact ? h('div', { class: 'fact' }, bi(it.fact)) : null)))),
     answer.type === 'judgment' ? h('p', { class: 'muted center-text' },
       t('설정된 상황에 따른 기준 순위이며, 절대적인 정답은 아닙니다.', '設定された状況に基づく基準順位で、絶対的な正解ではありません。')) : null,
     h('footer', { class: 'sources' },
@@ -148,7 +155,7 @@ function ranking() {
   ui.board = null; // so entering the standings plays the animation again
   return h('main', { class: 'ranking' },
     h('h1', { class: 'center-text' }, bi(state.round.topic.title)),
-    h('h2', { class: 'step-title' }, t('이번 문제 순위', '今回の順位')),
+    section('이번 문제 순위', '今回の順位'),
     h('ul', { class: 'rank-rows' }, r.round.map(teamRow)),
     h('div', { class: 'row actions' }, h('button', { class: 'primary big', onclick: () => emit('standings') }, t('다음 ▶', '次へ ▶'))),
   );
@@ -160,7 +167,7 @@ function standings() {
   if (ui.board?.round !== state.round.no) ui.board = { round: state.round.no, el: board(r.total, r.rounds === 1) };
   return h('main', { class: 'ranking' },
     h('h1', { class: 'center-text' }, bi(state.round.topic.title)),
-    h('h2', { class: 'step-title' }, t(`누적 순위 (${r.rounds}문제)`, `累計順位(${r.rounds}問)`)),
+    section(`누적 순위 (${r.rounds}문제)`, `累計順位(${r.rounds}問)`),
     ui.board.el,
     h('div', { class: 'row actions' },
       h('button', { onclick: () => emit('ranking') }, t('← 이번 문제', '← 今回')),
@@ -219,10 +226,10 @@ function final() {
     h('h1', { class: 'center-text' }, '🏁 ', t('최종 결과', '最終結果'), h('small', { class: 'muted' }, t(` ${f.rounds}문제 누적`, ` ${f.rounds}問の累計`))),
     h('div', { class: 'final-grid' },
       h('section', null,
-        h('h2', null, t('팀 순위', 'チーム順位')),
+        section('팀 순위', 'チーム順位'),
         h('ol', { class: 'rank-rows' }, rows(f.teams))),
       h('section', null,
-        h('h2', null, t('개인 랭킹', '個人ランキング'), h('small', { class: 'muted' }, ` 👤 ${f.playerCount}`)),
+        h('div', { class: 'section' }, h('span', { class: 'section-pill' }, inline('개인 랭킹', '個人ランキング')), h('span', { class: 'chip' }, `👤 ${f.playerCount}`)),
         mvp.length ? h('div', { class: `mvp${animate ? ' reveal-in' : ''}`, style: `animation-delay:${last}s` },
           h('span', { class: 'crown' }, '👑'), h('span', null, 'MVP'),
           h('strong', null, mvp.map((e) => e.name).join(', ')),

@@ -34,22 +34,30 @@ setInterval(() => {
   }
 }, 250);
 
+// Rank row: the list's counter draws the number on the left, the lavender body holds the item.
 export function itemCard(item, extra) {
   return h('li', { class: 'item', 'data-id': item.id },
-    item.image ? h('img', { class: 'thumb', src: item.image, alt: '' }) : item.emoji ? h('span', { class: 'emoji' }, item.emoji) : null,
-    h('div', { class: 'item-text' }, bi(item.name)),
-    extra,
-  );
+    h('div', { class: 'item-body' },
+      item.image ? h('img', { class: 'thumb', src: item.image, alt: '' }) : item.emoji ? h('span', { class: 'emoji' }, item.emoji) : null,
+      h('div', { class: 'item-text' }, bi(item.name)),
+      extra));
 }
+
+// One-line "KO · JA" text for chips and section labels.
+export const inline = (ko, ja) => [h('span', { lang: 'ko' }, ko), ' · ', h('span', { lang: 'ja' }, ja)];
+// Reference-style section heading: purple pill followed by a thin rule.
+export const section = (ko, ja) => h('div', { class: 'section' }, h('span', { class: 'section-pill' }, inline(ko, ja)));
+// The yellow / cyan / pink accent strip from the reference's TEAM RANK card.
+export const bars = () => h('div', { class: 'bars', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'));
 
 const PHASES = {
   lobby: ['대기실', '待機室'],
-  individual: ['개인 생각 시간', '個人で考える時間'],
-  team: ['팀 토론 시간', 'チームで話し合う時間'],
+  individual: ['혼자 생각', 'ひとりで考える'],
+  team: ['팀 토론', '話し合い'],
   submitted: ['제출 완료', '提出完了'],
   reveal: ['정답 발표', '正解発表'],
   ranking: ['랭킹', 'ランキング'],
   standings: ['누적 순위', '累計順位'],
   final: ['최종 결과', '最終結果'],
 };
-export const phaseLabel = (phase) => h('span', { class: 'chip' }, t(...PHASES[phase]));
+export const phaseLabel = (phase) => h('span', { class: 'chip' }, inline(...PHASES[phase]));
