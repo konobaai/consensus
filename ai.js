@@ -14,8 +14,8 @@ const EXAMPLE = {
   criterion: { ko: '인구가 많은 순 (1위 = 가장 많음)', ja: '人口が多い順(1位=最も多い)' },
   asOf: { ko: '2025년 추계 (UN 세계인구전망 2024)', ja: '2025年推計(国連世界人口推計2024)' },
   items: [
-    { name: { ko: '일본', ja: '日本' }, desc: { ko: '동아시아의 섬나라', ja: '東アジアの島国' }, emoji: '🇯🇵', fact: { ko: '약 1억 2,300만 명', ja: '約1億2,300万人' } },
-    { name: { ko: '…', ja: '…' }, desc: { ko: '…', ja: '…' }, emoji: '', fact: { ko: '…', ja: '…' } },
+    { name: { ko: '일본', ja: '日本' }, emoji: '🇯🇵', fact: { ko: '약 1억 2,300만 명', ja: '約1億2,300万人' } },
+    { name: { ko: '…', ja: '…' }, emoji: '', fact: { ko: '…', ja: '…' } },
   ],
   sources: [{ label: 'UN World Population Prospects 2024', url: 'https://population.un.org/wpp/' }],
 };
@@ -33,7 +33,6 @@ export function topicPrompt(theme, count) {
 - judgment: 계절·장소·날씨·시간·인원·구조 요청 가능 여부 같은 조건을 situation에 구체적으로 쓰고, 전문가 가이드나 신뢰할 수 있는 자료에 근거한 기준 순위를 만드세요. situation 끝에 "설정된 조건에 따른 기준 순위"라는 점을 밝히세요.
 - 동점이 생기지 않는 항목만 고르세요.
 - items는 정답 순서(1위부터)로 나열하세요.
-- desc는 참가자에게 보이는 짧은 힌트입니다. 정답을 알 수 있는 수치나 순서를 넣지 마세요.
 - fact는 정답 공개 때 보여줄 수치나 근거 한 문장입니다.
 - 모든 텍스트는 한국어(ko)와 일본어(ja)로, 원어민에게 자연스럽게.
 

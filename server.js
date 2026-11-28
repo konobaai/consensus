@@ -37,6 +37,9 @@ const newSession = () => ({
 });
 
 const membersOf = (teamId) => Object.values(S.players).filter((p) => p.teamId === teamId);
+// Teams that play this round. A team everyone left keeps its past scores but sits out
+// (cumulative scoring then counts it as that round's worst).
+const playingTeams = () => S.teams.filter((t) => membersOf(t.id).length);
 const teamOf = (pid) => S.teams.find((t) => t.id === S.players[pid]?.teamId);
 
 // ---------- persistence ----------
@@ -80,7 +83,7 @@ function advance() {
   const R = S.round;
   if (S.phase === 'individual') {
     R.disputed ??= {}; // rounds saved before this field existed
-    for (const t of S.teams) {
+    for (const t of playingTeams()) {
       const answers = locked(t.id);
       const orders = answers.map((x) => x.order);
       R.team[t.id] = G.aggregateOrder(orders, R.presented);
@@ -98,7 +101,7 @@ function advance() {
   } else if (S.phase === 'team') {
     const answer = R.topic.items.map((i) => i.id);
     const players = {}; // pid -> individual score; kept for the final MVP ranking only
-    for (const t of S.teams) {
+    for (const t of S.teams.filter((x) => R.team[x.id])) { // teams that got a starting order at the switch
       const answers = locked(t.id);
       for (const x of answers) players[x.pid] = G.scoreOrder(x.order, answer);
       R.results[t.id] = {
@@ -149,7 +152,7 @@ const publicTopic = (R) => {
   const byId = Object.fromEntries(R.topic.items.map((i) => [i.id, i]));
   return {
     type: R.topic.type, title: R.topic.title, situation: R.topic.situation, criterion: R.topic.criterion,
-    items: R.presented.map((id) => ({ id, name: byId[id].name, desc: byId[id].desc, emoji: byId[id].emoji, image: byId[id].image })),
+    items: R.presented.map((id) => ({ id, name: byId[id].name, emoji: byId[id].emoji, image: byId[id].image })),
   };
 };
 
@@ -364,7 +367,18 @@ function registerPlayer(socket) {
     if (!team) return ERR.noTeam;
     if (team.pin !== pin) return ERR.pinWrong;
     me.teamId = team.id;
+    team.leaderId ??= pid; // a team everyone left gets a new leader
     if (S.phase === 'individual') S.round.individual[pid] = { order: [...S.round.presented], touched: false };
+  }));
+  socket.on('leaveTeam', handler(() => {
+    const team = teamOf(pid);
+    if (!team) return ERR.noTeam;
+    if (S.phase !== 'lobby') return ERR.phase;
+    S.players[pid].teamId = null;
+    const rest = membersOf(team.id);
+    if (team.leaderId === pid) { team.leaderId = rest[0]?.id ?? null; team.ready = false; }
+    const played = S.history.some((r) => team.id in r.scores);
+    if (!rest.length && !played) S.teams = S.teams.filter((t) => t !== team);
   }));
   socket.on('ready', handler(({ ready }) => {
     const team = teamOf(pid);
@@ -401,7 +415,7 @@ function registerHost(socket) {
     if (S.phase !== 'lobby') return ERR.phase;
     const topic = topics.find((t) => t.id === S.selectedTopicId);
     if (!topic) return ERR.topic;
-    if (!S.teams.length) return ERR.noTeam;
+    if (!playingTeams().length) return ERR.noTeam;
     startRound(structuredClone(topic));
     schedule();
   }));
@@ -409,6 +423,11 @@ function registerHost(socket) {
     if (!TIMED.includes(S.phase) || ![30, 60].includes(seconds)) return ERR.phase;
     S.round.endsAt += seconds * 1000;
     schedule();
+  }));
+  // Early end: finish the current timer now (individual -> team discussion, team -> submit).
+  socket.on('skip', handler(() => {
+    if (!TIMED.includes(S.phase)) return ERR.phase;
+    advance();
   }));
   socket.on('reveal', handler(() => {
     if (S.phase !== 'submitted') return ERR.phase;

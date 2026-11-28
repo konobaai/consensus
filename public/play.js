@@ -71,8 +71,8 @@ function nameScreen() {
     if (await emit('setName', { name })) localStorage.setItem('name', name.trim());
   };
   return h('main', { class: 'center' },
-    h('h1', { class: 'logo' }, 'Consensus'),
-    h('p', null, t('순위 합의 게임', '順位合意ゲーム')),
+    h('img', { class: 'logo', src: '/brand/logo-primary.svg', alt: 'Consensus' }),
+    h('p', { class: 'tagline' }, t('순위 합의 게임', '順位合意ゲーム')),
     h('form', { onsubmit: submit, class: 'stack' },
       h('label', null, t('닉네임', 'ニックネーム')),
       input('name', { maxlength: 16, required: true, autocomplete: 'nickname', value: localStorage.getItem('name') || '' }),
@@ -134,17 +134,23 @@ function teamLobby() {
     h('ul', { class: 'members' }, team.members.map((m) => h('li', null, m.leader ? '👑 ' : '👤 ', m.name))),
     team.isLeader
       ? h('button', { class: team.ready ? 'ready-on' : 'primary', onclick: () => emit('ready', { ready: !team.ready }) },
-        team.ready ? t('✓ 준비 완료 (누르면 취소)', '✓ 準備完了(押すと取り消し)') : t('팀원이 다 모였으면 눌러 주세요: 준비 완료', '全員そろったら押してください:準備完了'))
+        team.ready ? t('✓ 준비 완료 · 취소', '✓ 準備完了・取り消し') : t('모두 모이면 준비 완료', '全員そろったら準備完了'))
       : h('p', { class: team.ready ? 'ok' : 'muted' }, team.ready ? t('✓ 준비 완료', '✓ 準備完了') : t('대표자가 준비 완료를 누르길 기다리는 중', '代表者の準備完了を待っています')),
     h('p', { class: 'muted center-text' }, t('사회자가 시작하면 문제가 나와요.', '司会者がスタートすると問題が表示されます。')),
+    h('button', {
+      class: 'danger leave',
+      onclick: () => confirm(team.isLeader && team.members.length > 1
+        ? '팀을 나갈까요? 다음 팀원이 대표자가 돼요.\nチームを抜けますか?次のメンバーが代表者になります。'
+        : '팀을 나갈까요?\nチームを抜けますか?') && emit('leaveTeam'),
+    }, t('팀 나가기', 'チームを抜ける')),
   );
 }
 
 function topicHeader(topic) {
-  // Long scenarios push the list off screen, so the situation can be folded away (open by default).
-  const sit = h('details', { class: 'situation', open: !ui.open.has('sit-closed') },
+  // Folded by default so the list fits the screen; tap to read the scenario.
+  const sit = h('details', { class: 'situation', open: ui.open.has('sit') },
     h('summary', null, t('상황 설명', '状況説明')), h('p', null, bi(topic.situation)));
-  sit.addEventListener('toggle', () => (sit.open ? ui.open.delete('sit-closed') : ui.open.add('sit-closed')));
+  sit.addEventListener('toggle', () => (sit.open ? ui.open.add('sit') : ui.open.delete('sit')));
   return h('section', { class: 'topic' },
     h('h2', null, bi(topic.title)),
     sit,
@@ -159,10 +165,9 @@ function orderList(order, topic, cls = 'plain', hot) {
 
 // Items the team's individual answers disagreed on most, with who put them where.
 function hotBox(hot, byId) {
-  if (!hot.length) return h('p', { class: 'hint' }, t('팀원들의 개인 순위가 거의 같아요! 👍', 'メンバーの個人順位はほぼ同じです!👍'));
+  if (!hot.length) return h('p', { class: 'hint' }, t('팀원 의견이 거의 같아요 👍', 'みんなの意見はほぼ同じ 👍'));
   const box = h('details', { class: 'hot-box', open: !ui.open.has('hot-closed') },
-    h('summary', null, '🔥 ', t('의견이 가장 갈린 항목', '意見が最も分かれた項目')),
-    h('p', { class: 'muted' }, t('팀원별 개인 순위예요. 여기부터 이야기해 보세요!', 'メンバー別の個人順位です。ここから話してみましょう!')),
+    h('summary', null, '🔥 ', t('의견이 갈린 항목', '意見が分かれた項目')),
     h('ul', null, hot.map((d) => h('li', null,
       h('span', { class: 'hot-name' }, byId[d.id].emoji ? `${byId[d.id].emoji} ` : '', bi(byId[d.id].name)),
       h('span', { class: 'hot-ranks' }, d.ranks.map((r) => h('span', { class: 'chip' }, r.name, h('b', null, r.rank))))))));
@@ -200,10 +205,8 @@ function arrange() {
     h('header', { class: 'bar sticky' }, phaseLabel(phase), timer(round.endsAt)),
     topicHeader(round.topic),
     h('p', { class: 'hint' }, isTeam
-      ? t('팀원 개인 순위의 평균으로 만든 통합 순위에서 시작해요. 함께 상의해서 바꿔 보세요. 한 명이 바꾸면 모두에게 반영돼요.',
-        '個人順位の平均から作った統合順位からスタート。話し合って並べ替えましょう。誰かが動かすと全員の画面に反映されます。')
-      : t('혼자 생각해서 순서를 정해요. 시간이 끝나면 수정할 수 없어요. (길게 눌러 드래그)',
-        'ひとりで考えて順番を決めます。時間が終わると変更できません。(長押しでドラッグ)')),
+      ? t('팀이 함께 순서를 정해요 · 실시간 공유', 'チームで並べよう・リアルタイム共有')
+      : t('혼자 순서를 정해요 · 길게 눌러 이동', 'ひとりで並べよう・長押しで移動')),
     isTeam && round.disputed && hotBox(round.disputed, byId),
     isTeam
       ? (round.teamOrder && sortable(round.teamOrder, round.topic, new Set(round.disputed?.map((d) => d.id))))

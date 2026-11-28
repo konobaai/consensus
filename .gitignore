@@ -12,3 +12,6 @@ data/local-db.json
 .DS_Store
 *.log
 .claude/
+
+# design kit source (25MB of fonts/references); only what the app uses is copied into public/brand
+consensus-app-kit/

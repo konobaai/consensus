@@ -14,7 +14,8 @@ export function h(tag, props, ...kids) {
 }
 
 // Korean on top, Japanese below.
-export const bi = (o) => (o ? h('span', { class: 'bi' }, h('span', { class: 'ko' }, o.ko), h('span', { class: 'ja' }, o.ja)) : null);
+// lang tags make each line use its own font (Japanese kanji shapes differ from Korean hanja).
+export const bi = (o) => (o ? h('span', { class: 'bi' }, h('span', { class: 'ko', lang: 'ko' }, o.ko), h('span', { class: 'ja', lang: 'ja' }, o.ja)) : null);
 export const t = (ko, ja) => bi({ ko, ja });
 
 // Server clock offset, so every screen counts down to the same moment.
@@ -36,7 +37,7 @@ setInterval(() => {
 export function itemCard(item, extra) {
   return h('li', { class: 'item', 'data-id': item.id },
     item.image ? h('img', { class: 'thumb', src: item.image, alt: '' }) : item.emoji ? h('span', { class: 'emoji' }, item.emoji) : null,
-    h('div', { class: 'item-text' }, bi(item.name), item.desc ? h('small', { class: 'desc' }, bi(item.desc)) : null),
+    h('div', { class: 'item-text' }, bi(item.name)),
     extra,
   );
 }
@@ -51,4 +52,4 @@ const PHASES = {
   standings: ['누적 순위', '累計順位'],
   final: ['최종 결과', '最終結果'],
 };
-export const phaseLabel = (phase) => t(...PHASES[phase]);
+export const phaseLabel = (phase) => h('span', { class: 'chip' }, t(...PHASES[phase]));

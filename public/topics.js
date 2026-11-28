@@ -139,7 +139,6 @@ function renderEditor() {
         h('button', { onclick: () => move(i, -1) }, '↑'), h('button', { onclick: () => move(i, 1) }, '↓'),
         h('button', { class: 'danger', onclick: () => { d.items.splice(i, 1); renderEditor(); } }, '✕')),
       biField(t('이름', '名前'), it, 'name'),
-      biField(t('힌트 (선택, 참가자에게 보임)', 'ヒント(任意、参加者に表示)'), it, 'desc'),
       biField(t('정답 근거·수치 (발표 때 보임)', '正解の根拠・数値(発表時に表示)'), it, 'fact'),
       h('div', { class: 'field' }, h('label', null, t('사진 URL (선택 · 업로드는 추후 지원)', '写真URL(任意・アップロードは今後対応)')),
         h('input', { placeholder: 'https://…', value: it.image, oninput: (e) => { it.image = e.target.value.trim(); } }))))),

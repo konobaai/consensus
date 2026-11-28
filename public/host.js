@@ -20,7 +20,7 @@ function render() {
   const view = { lobby, individual: playing, team: playing, submitted, reveal, ranking, standings, final }[s.phase];
   app.replaceChildren(h('div', { class: `host-wrap phase-${s.phase}` },
     h('header', { class: 'host-bar' },
-      h('span', { class: 'logo-sm' }, 'Consensus'),
+      h('img', { class: 'logo-sm', src: '/brand/logo-primary.svg', alt: 'Consensus' }),
       s.round ? h('span', { class: 'pill' }, t(`${s.round.no}번 문제`, `第${s.round.no}問`)) : null,
       phaseLabel(s.phase),
       h('span', { class: 'spacer' }),
@@ -91,6 +91,12 @@ function playing() {
         h('div', { class: 'row' },
           h('button', { onclick: () => emit('extend', { seconds: 30 }) }, '+30s'),
           h('button', { onclick: () => emit('extend', { seconds: 60 }) }, '+1min')),
+        h('button', {
+          class: 'danger skip',
+          onclick: () => confirm(phase === 'individual'
+            ? '개인 시간을 지금 끝내고 팀 토론으로 넘어갈까요?\n個人の時間を今終えて、チームの話し合いに進みますか?'
+            : '팀 토론을 지금 끝내고 답을 제출할까요?\nチームの話し合いを今終えて、答えを提出しますか?') && emit('skip'),
+        }, t('⏭ 지금 종료', '⏭ 今すぐ終了')),
       ),
     ),
     h('ul', { class: 'rank-list nonum item-grid' }, round.topic.items.map((i) => itemCard(i))),
