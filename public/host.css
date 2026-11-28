@@ -112,5 +112,6 @@ button.big { font-size: 1.3em; padding: 0.8em 2.4em; }
 @keyframes pop { 0% { opacity: 0; transform: scale(0.7); } 70% { opacity: 1; transform: scale(1.05); } 100% { opacity: 1; transform: none; } }
 .note { font-size: 0.75em; margin-top: 0.8em; }
 .actions > button:not(.primary) { flex: 0 1 auto; }
-.ranking .actions { max-width: 44em; }
+.ranking .actions { max-width: 44em; justify-content: center; }
+.actions > button:only-child { flex: 0 1 20em; }
 .step-title { text-align: center; color: var(--muted); font-size: 1.2em; margin: 0 0 0.8em; }
