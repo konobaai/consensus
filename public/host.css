@@ -83,6 +83,7 @@ button.rank-row:hover { border-color: var(--edge); background: var(--lavender); 
 .item-head > button { flex: 0 0 auto; }
 .emoji-in { flex: 0 0 4em !important; text-align: center; }
 .prompt-box { min-height: 10em; font-size: 0.8em; }
+.herald-preview { display: block; max-width: 100%; max-height: 14em; margin: 0 auto; }
 .warn { background: #FFF6CC; border-radius: 12px; padding: 0.6em 0.8em; color: var(--ink); }
 .check { display: flex; gap: 0.6em; align-items: center; }
 .check input { width: auto; }
@@ -114,21 +115,12 @@ button.rank-row:hover { border-color: var(--edge); background: var(--lavender); 
 .final > h1 { margin: 0.2em 0 0.4em; }
 .final .actions { max-width: 44em; justify-content: center; }
 
-/* end-of-game shows: a dimmed layer with two spotlight beams (podium), falling confetti (both screens) */
+/* end-of-game shows: a dimmed layer and spotlights (podium), falling confetti (both screens) */
 .fx { position: fixed; inset: 0; z-index: 10; pointer-events: none; background: rgba(16, 6, 40, 0.8); opacity: 0; transition: opacity 0.6s; }
 .dim .fx { opacity: 1; }
-/* Beams hang from the top corners; JS (aimBeams) sets --a (angle) and --len so they end on 1st place.
-   They swing in from outside, then travel up with the column as it rises ('follow' uses the rise easing). */
-.beam {
-  position: absolute; top: -6vh; width: 17vw; height: var(--len, 110vh); opacity: 0; transform-origin: 50% 0;
-  background: linear-gradient(to bottom, rgba(255, 244, 200, 0.35), rgba(255, 244, 200, 0.6));
-  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
-  transition: opacity 0.5s, transform 1s cubic-bezier(0.3, 0.8, 0.3, 1), height 1s cubic-bezier(0.3, 0.8, 0.3, 1);
-}
-.beam.left { left: 5vw; transform: rotate(calc(var(--a, -30deg) + 45deg)); }
-.beam.right { right: 5vw; transform: rotate(calc(var(--a, 30deg) - 45deg)); }
-.spot .beam { opacity: 1; transform: rotate(var(--a)); }
-.follow .beam { transition: opacity 0.5s, transform 0.7s cubic-bezier(0.3, 1.6, 0.5, 1), height 0.7s cubic-bezier(0.3, 1.6, 0.5, 1); }
+/* spotlight layer (drawn per frame by spotlights() in host.js), screened over the dimmed page and 1st place */
+.beams { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 12; pointer-events: none; mix-blend-mode: screen; opacity: 0; transition: opacity 0.5s; }
+.spot .beams { opacity: 1; }
 .confetti { position: fixed; inset: 0; z-index: 13; pointer-events: none; overflow: hidden; }
 .confetti i { position: absolute; top: -4vh; left: var(--x); width: 0.55em; height: 0.85em; animation: fall var(--t) cubic-bezier(0.25, 0.6, 0.4, 1) var(--d) both; }
 @keyframes fall {
@@ -149,7 +141,8 @@ button.rank-row:hover { border-color: var(--edge); background: var(--lavender); 
 .p1 .podium-block { height: 40vh; background: var(--purple); }
 .p2 .podium-block { height: 31vh; background: #8E5CF2; }
 .p3 .podium-block { height: 24vh; background: #A983F5; }
-.p1 .podium-name { font-size: 1.9em; }
+.p1 .podium-name { font-size: 1.9em; white-space: nowrap; }
+.podium-name { text-wrap: balance; }
 .spot .p1 .podium-block { background: radial-gradient(ellipse at 50% 22%, #9A66FF, var(--purple) 65%); box-shadow: 0 0 70px 14px rgba(255, 230, 150, 0.55); }
 .medal-disc { display: grid; place-items: center; width: 2.6em; height: 2.6em; border-radius: 50%; border: 4px solid #fff; font: 700 1.5em Fredoka, sans-serif; color: var(--ink); box-shadow: 0 4px 12px rgba(32, 17, 61, 0.2); }
 .m1 { background: var(--yellow); }
@@ -170,7 +163,10 @@ button.rank-row:hover { border-color: var(--edge); background: var(--lavender); 
 .herald { width: 15em; height: 15em; display: block; }
 .bubble { position: absolute; top: 0.5em; left: calc(50% + 8.5em); background: #fff; border: 3px solid var(--purple); border-radius: 20px; padding: 0.5em 1em; font-size: 1.15em; font-weight: 800; color: var(--purple); white-space: nowrap; opacity: 0; transform: scale(0.5); transform-origin: 0 100%; transition: transform 0.4s cubic-bezier(0.3, 1.6, 0.5, 1), opacity 0.2s; }
 .bubble.up { opacity: 1; transform: none; }
-.scroll { position: relative; width: 40em; height: 13.5em; margin-top: -1.6em; }
+.scroll { position: relative; width: 40em; height: 12em; margin-top: -1.6em; }
+.herald-img { width: 18em; height: auto; }
+.herald-img + .scroll { margin-top: -2.6em; } /* covers the belt */
+.stage:has(.herald-img) .roller::after { display: none; } /* the picture has its own hands */
 .paper {
   position: absolute; inset: 0.7em 1.3em; display: grid; align-content: center; justify-items: center; gap: 0.3em; text-align: center;
   background: #FFF4D8; border: 3px double #C9A86A; box-shadow: 0 10px 30px rgba(32, 17, 61, 0.18);
@@ -187,7 +183,7 @@ button.rank-row:hover { border-color: var(--edge); background: var(--lavender); 
 .decree-name small { font-size: 1.1em; color: var(--muted); }
 .decree-score { font-size: 1.2em; color: var(--purple); }
 @media (prefers-reduced-motion: reduce) {
-  .podium-col, .runners, .stage, .bubble, .paper, .roller, .beam, .fx { transition: none; }
+  .podium-col, .runners, .stage, .bubble, .paper, .roller, .beams, .fx { transition: none; }
   .confetti { display: none; }
 }
 .actions > button:not(.primary) { flex: 0 1 auto; }

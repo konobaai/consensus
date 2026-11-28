@@ -246,7 +246,7 @@ function podium(f) {
   const runners = rest.length ? h('div', { class: 'runners' }, h('span', { class: 'runners-title' }, 'RUNNERS-UP'),
     rest.map((e) => h('span', { class: 'runner' }, h('b', null, `${e.rank}`), h('strong', null, e.name), h('span', { class: 'score' }, pts(e.score))))) : null;
   const el = h('main', { class: 'final podium-screen' },
-    h('div', { class: 'fx', 'aria-hidden': 'true' }, h('div', { class: 'beam left' }), h('div', { class: 'beam right' })),
+    h('div', { class: 'fx', 'aria-hidden': 'true' }),
     h('h1', { class: 'center-text' }, '🏁 ', inline('최종 팀 순위', '最終チーム順位'), h('small', { class: 'muted' }, inline(`${f.rounds}문제 누적`, `${f.rounds}問の累計`))),
     h('div', { class: 'podium' }, cols[2], cols[1], cols[3]),
     runners,
@@ -256,25 +256,48 @@ function podium(f) {
   later(1000, () => cols[3]?.classList.add('up'));
   later(2600, () => cols[2]?.classList.add('up'));
   later(4200, () => el.classList.add('dim'));
-  later(4700, () => { if (cols[1]) aimBeams(el, cols[1], 0); el.classList.add('spot'); }); // swing in onto 1st's spot on the floor
-  later(5600, () => {
-    if (cols[1]) { el.classList.add('follow'); aimBeams(el, cols[1], 0.6 * cols[1].offsetHeight); cols[1].classList.add('up'); } // rise together
-    confetti(el);
-  });
+  later(4700, () => { if (cols[1]) spotlights(el, cols[1]); el.classList.add('spot'); });
+  later(5600, () => { cols[1]?.classList.add('up'); confetti(el); });
+  new Image().src = '/herald-image'; // warm the cache for the MVP screen
   later(11000, () => el.classList.remove('dim', 'spot'));
   return el;
 }
 
-// Point both spotlight beams at the medal on 1st place's column. `rise` is how far (px) the column still has to
-// come up (it starts at translateY(60%)), so the beams can travel up with it.
-function aimBeams(el, col, rise) {
-  const disc = col.querySelector('.medal-disc').getBoundingClientRect();
-  const tx = disc.left + disc.width / 2, ty = disc.top + disc.height / 2 - rise;
-  for (const b of el.querySelectorAll('.beam')) { // beams sit in a fixed full-screen layer, so offsets are viewport px
-    const dx = tx - (b.offsetLeft + b.offsetWidth / 2), dy = ty - b.offsetTop;
-    b.style.setProperty('--a', `${(-Math.atan2(dx, dy) * 180) / Math.PI}deg`);
-    b.style.setProperty('--len', `${Math.round(Math.hypot(dx, dy) * 1.35)}px`);
-  }
+// Two spotlights from the top corners. Each cone ends in a round pool of light on 1st place's medal and is
+// redrawn every frame from where the medal really is: the cones swing in onto 1st's spot on the floor
+// (0.9 s, landing as the column starts to rise) and then ride up with it, overshoot included.
+function spotlights(el, col) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const mk = (tag, attrs = {}, ...kids) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.append(...kids); return e; };
+  const shapes = [0, 1].map(() => ({ cone: mk('path'), end: mk('ellipse') }));
+  const pool = mk('ellipse', { fill: 'url(#poolLight)' });
+  const layer = mk('svg', { class: 'beams', 'aria-hidden': 'true' },
+    mk('defs', {},
+      mk('filter', { id: 'beamSoft' }, mk('feGaussianBlur', { stdDeviation: 5 })),
+      mk('radialGradient', { id: 'poolLight' }, mk('stop', { offset: 0, 'stop-color': '#FFF6D8', 'stop-opacity': 0.6 }), mk('stop', { offset: 1, 'stop-color': '#FFF6D8', 'stop-opacity': 0 }))),
+    mk('g', { fill: '#FFF2C6', opacity: 0.42, filter: 'url(#beamSoft)' }, ...shapes.flatMap((x) => [x.cone, x.end])), // grouped so overlaps don't double up
+    pool);
+  el.append(layer);
+  const t0 = performance.now();
+  const ease = (x) => 1 - (1 - x) ** 3;
+  const frame = (now) => {
+    const W = innerWidth, H = innerHeight;
+    layer.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const d = col.querySelector('.medal-disc').getBoundingClientRect();
+    const tx = d.left + d.width / 2, ty = d.top + d.height / 2;
+    const k = ease(Math.min(1, (now - t0) / 900));
+    const rx = col.offsetWidth * 0.62, ry = rx * 0.32;
+    shapes.forEach(({ cone, end }, i) => {
+      const sx = W * (i ? 0.93 : 0.07), sy = -H * 0.05; // lamp
+      const fx = i ? W * 1.2 : -W * 0.2, fy = H * 1.05; // where the light starts its swing, off-screen
+      const cx = fx + (tx - fx) * k, cy = fy + (ty - fy) * k;
+      cone.setAttribute('d', `M${sx - 8} ${sy} L${sx + 8} ${sy} L${cx + rx} ${cy} A${rx} ${ry} 0 0 1 ${cx - rx} ${cy} Z`);
+      for (const [a, v] of Object.entries({ cx, cy, rx, ry })) end.setAttribute(a, v);
+    });
+    for (const [a, v] of Object.entries({ cx: tx, cy: ty, rx: rx * 1.15, ry: ry * 1.4, opacity: k * k })) pool.setAttribute(a, v);
+    if (el.isConnected && now - t0 < 7000) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
 }
 
 // MVP announcement: a court herald pops up with a rolled scroll, calls out, and unrolls it to reveal
@@ -299,9 +322,16 @@ function mvpShow(f) {
   return el;
 }
 
-// The herald: a king in a red dragon robe (gold roundels on chest and shoulders) and a black ikseongwan hat.
-// The face is /brand/herald-face.png (an illustrated photo, cut to an oval); if it is missing, a drawn face shows instead.
+// The herald: the illustration uploaded on the topics page (/herald-image, kept in the database, never in git),
+// or, when there is none, the drawn king below.
 function herald() {
+  const img = h('img', { class: 'herald herald-img', src: '/herald-image', alt: '' });
+  img.addEventListener('error', () => img.replaceWith(drawnHerald()));
+  return img;
+}
+
+// Drawn fallback: a king in a red dragon robe (gold roundels on chest and shoulders) and a black ikseongwan hat.
+function drawnHerald() {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = (tag, attrs, ...kids) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.append(...kids); return e; };
   const grad = (id, type, stops, attrs = {}) => svg(`${type}Gradient`, { id, ...attrs }, ...stops.map(([o, c]) => svg('stop', { offset: o, 'stop-color': c })));
@@ -309,20 +339,18 @@ function herald() {
     svg('circle', { cx, cy, r, fill: 'url(#hGold)', stroke: '#9C6B12', 'stroke-width': 1.5 }),
     svg('circle', { cx, cy, r: r * 0.72, fill: 'none', stroke: '#B8860B', 'stroke-width': 1.2 }),
     svg('path', { d: `M${cx} ${cy - r * 0.5} Q${cx + r * 0.12} ${cy - r * 0.12} ${cx + r * 0.5} ${cy} Q${cx + r * 0.12} ${cy + r * 0.12} ${cx} ${cy + r * 0.5} Q${cx - r * 0.12} ${cy + r * 0.12} ${cx - r * 0.5} ${cy} Q${cx - r * 0.12} ${cy - r * 0.12} ${cx} ${cy - r * 0.5} Z`, fill: '#B8860B' }));
-  const drawn = svg('g', { display: 'none' }, // fallback face
+  const face = svg('g', null,
     svg('ellipse', { cx: 130, cy: 128, rx: 54, ry: 70, fill: '#FFE0C2' }),
     svg('ellipse', { cx: 112, cy: 132, rx: 5, ry: 6.5, fill: '#20113D' }), svg('ellipse', { cx: 148, cy: 132, rx: 5, ry: 6.5, fill: '#20113D' }),
     svg('circle', { cx: 100, cy: 150, r: 8, fill: '#FF4FA0', opacity: 0.3 }), svg('circle', { cx: 160, cy: 150, r: 8, fill: '#FF4FA0', opacity: 0.3 }),
     svg('path', { d: 'M118 166 Q130 178 142 166', fill: 'none', stroke: '#B0234F', 'stroke-width': 4, 'stroke-linecap': 'round' }));
-  const face = svg('image', { href: '/brand/herald-face.png', x: 70, y: 40, width: 120, height: 178 });
-  face.addEventListener('error', () => { face.remove(); drawn.removeAttribute('display'); });
   return svg('svg', { class: 'herald', viewBox: '0 0 260 260', 'aria-hidden': 'true' },
     svg('defs', null,
       grad('hRobe', 'linear', [['0', '#D9263F'], ['1', '#9E1028']], { x1: 0, y1: 0, x2: 0, y2: 1 }),
       grad('hGold', 'radial', [['0', '#FFE7A0'], ['0.7', '#F2C14E'], ['1', '#D49A1F']]),
       grad('hHat', 'linear', [['0', '#3A2C46'], ['1', '#120C18']], { x1: 0, y1: 0, x2: 0, y2: 1 })),
     svg('path', { d: 'M66 96 Q62 60 130 56 Q198 60 194 96 L198 196 Q130 210 62 196 Z', fill: '#2E2026' }), // long hair behind the face
-    drawn, face,
+    face,
     // robe: shoulders, white crossed collar, gold roundels
     svg('path', { d: 'M18 260 Q22 204 82 194 L178 194 Q238 204 242 260 Z', fill: 'url(#hRobe)' }),
     svg('path', { d: 'M100 194 L130 236 L160 194 Z', fill: '#FFFDF7' }),

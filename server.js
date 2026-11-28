@@ -280,7 +280,7 @@ function playerView(pid) {
 // ---------- realtime ----------
 const app = express();
 const server = createServer(app);
-const io = new Server(server);
+const io = new Server(server, { maxHttpBufferSize: 4e6 }); // room for the MVP picture upload
 
 function send(socket) {
   const v = socket.data.host ? hostView() : playerView(socket.data.pid);
@@ -419,7 +419,17 @@ function registerPlayer(socket) {
   }));
 }
 
+// MVP announcement picture: uploaded on the topics page and kept in the database (never in git: it can show a
+// real person). Served at /herald-image; without one the host draws its own character.
+let herald = null;
+const HERALD = /^data:(image\/(?:png|webp|jpeg));base64,([A-Za-z0-9+/=]+)$/;
+
 function registerHost(socket) {
+  socket.on('herald:set', handler(async ({ dataUrl }) => {
+    if (dataUrl !== null && !(typeof dataUrl === 'string' && dataUrl.length <= 3e6 && HERALD.test(dataUrl))) return '이미지를 읽을 수 없어요 / 画像を読み込めません';
+    herald = dataUrl;
+    await db.set('herald', dataUrl);
+  }));
   socket.on('selectTopic', handler(({ id }) => {
     if (S.phase !== 'lobby') return ERR.phase;
     if (!topics.some((t) => t.id === id)) return ERR.topic;
@@ -518,6 +528,11 @@ function registerHost(socket) {
 app.get('/vendor/Sortable.min.js', (req, res) => res.sendFile(path('./node_modules/sortablejs/Sortable.min.js')));
 app.get('/host', (req, res) => res.sendFile(path('./public/host.html')));
 app.get('/topics', (req, res) => res.sendFile(path('./public/topics.html')));
+app.get('/herald-image', (req, res) => {
+  const m = herald && HERALD.exec(herald);
+  if (!m) return res.status(404).end();
+  res.type(m[1]).set('Cache-Control', 'no-cache').send(Buffer.from(m[2], 'base64'));
+});
 app.use(express.static(path('./public')));
 
 // ---------- boot ----------
@@ -526,5 +541,6 @@ const stored = await db.get('topics');
 topics = stored ?? JSON.parse(await readFile(path('./data/seed-topics.json'), 'utf8').catch(() => '[]')).map(G.validateTopic);
 if (!stored) await saveTopics();
 S = (await db.get('session')) ?? newSession();
+herald = await db.get('herald');
 schedule(); // resumes a running timer; an expired one advances right away
 server.listen(PORT, () => console.log(`consensus on http://localhost:${PORT}  host: /host?key=${ADMIN_KEY === 'dev' ? 'dev' : '***'}`));

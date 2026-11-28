@@ -5,6 +5,7 @@ const socket = io({ auth: { role: 'host', key, origin: location.origin } });
 const listEl = document.getElementById('list');
 const aiEl = document.getElementById('ai');
 const editorEl = document.getElementById('editor');
+const heraldEl = document.getElementById('herald');
 let topics = [];
 let aiEnabled = null;
 let draft = null;
@@ -40,6 +41,36 @@ function renderList() {
         } }, t('삭제', '削除')))))),
   );
 }
+
+// MVP announcement picture: kept in the server's database (not in git), shown on the big screen at /herald-image.
+let heraldVer = Date.now();
+function renderHerald() {
+  const preview = h('img', { class: 'herald-preview', src: `/herald-image?v=${heraldVer}`, alt: '' });
+  preview.addEventListener('error', () => preview.replaceWith(h('p', { class: 'muted' }, t('없음: 기본 캐릭터가 나와요', 'なし:基本キャラクターが表示されます'))));
+  const save = async (dataUrl) => {
+    const r = await call('herald:set', { dataUrl });
+    if (!r.ok) return alert(r.error);
+    heraldVer = Date.now();
+    renderHerald();
+  };
+  const input = h('input', { type: 'file', accept: 'image/png,image/webp,image/jpeg', hidden: true, onchange: async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 900 / Math.max(bmp.width, bmp.height)); // the big screen shows it ~450 px tall
+    const c = Object.assign(document.createElement('canvas'), { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) });
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    save(c.toDataURL('image/webp', 0.9)); // browsers that can't write WebP give PNG, which keeps transparency too
+  } });
+  heraldEl.replaceChildren(h('div', { class: 'card stack' },
+    h('h2', null, t('MVP 발표 캐릭터', 'MVP発表キャラクター')),
+    h('p', { class: 'muted' }, t('배경이 투명한 PNG가 좋아요. 서버 DB에만 저장되고 GitHub에는 올라가지 않아요.', '背景が透明なPNGがおすすめ。サーバーのDBだけに保存され、GitHubには上がりません。')),
+    preview,
+    h('div', { class: 'row' },
+      h('button', { class: 'primary', onclick: () => input.click() }, t('이미지 올리기', '画像をアップロード')), input,
+      h('button', { class: 'danger', onclick: () => confirm('캐릭터 이미지를 지울까요? / 画像を削除しますか?') && save(null) }, t('지우기', '削除')))));
+}
+renderHerald();
 
 function renderAi() {
   const loadText = async () => {
