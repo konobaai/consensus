@@ -22,9 +22,16 @@ export function moveItem(order, itemId, to) {
   return next;
 }
 
-// Sum of |rank in order - rank in answer| over all items. Lower is better, 0 is perfect.
+// Distance: sum of |rank in order - rank in answer| over all items. 0 = same order as the answer.
 export function scoreOrder(order, answer) {
   return answer.reduce((sum, id, i) => sum + Math.abs(order.indexOf(id) - i), 0);
+}
+
+// Points out of 100, higher wins: 100 = the answer's order, 0 = exactly reversed
+// (the farthest any order can be: floor(n²/2)). Same ranking as distance, easier to read.
+export function points(order, answer) {
+  const worst = Math.floor(answer.length ** 2 / 2);
+  return worst ? Math.round(100 * (1 - scoreOrder(order, answer) / worst)) : 100;
 }
 
 // Team starting order: items sorted by average rank across members; ties keep presented order.
@@ -48,31 +55,24 @@ export function disputedItems(orders, base, limit = 3) {
     .slice(0, limit);
 }
 
-// [{id, score}] -> sorted ascending with competition ranks (1, 1, 3).
+// [{id, score}] -> highest score first, with competition ranks (1, 1, 3).
 export function rankByScore(entries) {
-  const sorted = [...entries].sort((a, b) => a.score - b.score);
+  const sorted = [...entries].sort((a, b) => b.score - a.score);
   return sorted.map((e) => ({ ...e, rank: sorted.findIndex((x) => x.score === e.score) + 1 }));
 }
 
-// rounds: [{scores: {teamId: score}}]. A team that missed a round gets that round's worst score,
-// so sitting out never beats playing.
-export function cumulativeTotals(rounds, teamIds) {
-  return teamIds.map((id) => ({
-    id,
-    score: rounds.reduce((sum, r) => {
-      const vals = Object.values(r.scores);
-      return sum + (id in r.scores ? r.scores[id] : vals.length ? Math.max(...vals) : 0);
-    }, 0),
-  }));
+// rounds: [{scores: {id: points}}]. A round someone didn't play adds 0.
+export function cumulativeTotals(rounds, ids) {
+  return ids.map((id) => ({ id, score: rounds.reduce((sum, r) => sum + (r.scores[id] ?? 0), 0) }));
 }
 
 export const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
 // Used when no API key is set: one bilingual line from score and discussion effect.
 export function ruleComment({ score, indivAvg }) {
-  if (score === 0) return { ko: '완벽한 합의! 정답과 100% 일치했어요.', ja: '完璧な合意!正解と完全に一致しました。' };
+  if (score === 100) return { ko: '완벽한 합의! 정답과 100% 일치했어요.', ja: '完璧な合意!正解と完全に一致しました。' };
   if (indivAvg == null) return { ko: `${score}점! 다음엔 개인 답안도 꼭 만들어 봐요.`, ja: `${score}点!次は個人の答えもぜひ作ってみましょう。` };
-  const d = Math.round((indivAvg - score) * 10) / 10;
+  const d = Math.round((score - indivAvg) * 10) / 10; // > 0: the team beat its members' average
   if (d > 0) return { ko: `토론으로 개인 평균보다 ${d}점 좋아졌어요. 대화의 힘!`, ja: `話し合いで個人平均より${d}点良くなりました。対話の力!` };
   if (d < 0) return { ko: `개인 평균이 ${-d}점 더 좋았어요. 소수 의견에도 귀 기울여 봐요.`, ja: `個人平均の方が${-d}点良かったです。少数意見にも耳を傾けてみましょう。` };
   return { ko: '토론 전후 점수가 같아요. 처음부터 생각이 잘 맞았네요.', ja: '話し合いの前後で同じ点数。最初から息がぴったりでした。' };

@@ -94,7 +94,7 @@ button.rank-row:hover { border-color: var(--edge); background: var(--lavender); 
   transform: translateY(calc(var(--i) * 3.5em)); transition: transform 1.2s cubic-bezier(0.5, -0.15, 0.3, 1.2);
 }
 .board-row.climb { z-index: 2; box-shadow: 0 6px 18px rgba(108, 43, 238, 0.22); }
-.board-row .gain { opacity: 0; transform: scale(0.6); transition: opacity 0.3s, transform 0.3s; color: var(--red); font-weight: 800; }
+.board-row .gain { opacity: 0; transform: scale(0.6); transition: opacity 0.3s, transform 0.3s; color: var(--ok); font-weight: 700; }
 .board-row.gained .gain { opacity: 1; transform: none; }
 .board-row .move { min-width: 2.6em; text-align: center; font-weight: 800; color: var(--muted); opacity: 0; transition: opacity 0.4s; }
 .board-row.moved .move { opacity: 1; }
@@ -124,3 +124,12 @@ button.rank-row:hover { border-color: var(--edge); background: var(--lavender); 
 .ranking .actions { max-width: 44em; justify-content: center; }
 .actions > button:only-child { flex: 0 1 20em; }
 .submitted-panel { padding: 2em 4em; display: grid; justify-items: center; gap: 0.3em; }
+
+/* host page opened on a phone: stack the columns and keep header buttons on one line */
+@media (max-width: 760px) {
+  .host-wrap > main { padding: 1em; }
+  .host-bar { flex-wrap: wrap; padding: 0.5em 1em; row-gap: 0.4em; }
+  .host-bar a, .host-bar button { white-space: nowrap; }
+  .lobby, .play-top, .final-grid { grid-template-columns: 1fr; }
+  .lobby-hero { padding-left: 1.2em; flex-wrap: wrap; }
+}

@@ -1,9 +1,8 @@
 /* Consensus Light design kit (consensus-app-kit, references/light-theme-concept.png):
    white page, purple brand, yellow/cyan/pink accents, lavender panels, lavender rank rows in white cards. */
 @font-face { font-family: Fredoka; src: url('/brand/fonts/fredoka.woff') format('woff'); font-weight: 300 700; font-stretch: 75% 125%; font-display: swap; }
-@font-face { font-family: 'Nunito Sans'; src: url('/brand/fonts/nunito-sans.woff') format('woff'); font-weight: 200 1000; font-stretch: 75% 125%; font-display: swap; }
-/* Rounded KO/JA (Jua + Gowun Dodum, M PLUS Rounded 1c) come from Google Fonts in each HTML head;
-   Hiragino Maru Gothic is the rounded fallback built into Apple devices. */
+/* Every line of text is rounded: Fredoka (Latin, digits), Jua (Korean), M PLUS Rounded 1c (Japanese).
+   Jua and M PLUS come from Google Fonts in each HTML head; Hiragino Maru Gothic is Apple's built-in rounded fallback. */
 :root {
   --purple: #6C2BEE;
   --purple-hover: #5520C8;
@@ -20,16 +19,17 @@
   --bg: #fff;
   --card: #fff;
   --radius: 24px;
-  --ko: 'Gowun Dodum', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
-  --ko-bold: Jua, 'Gowun Dodum', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  --ko: Jua, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  --ko-bold: var(--ko);
   --ja: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Noto Sans JP', Meiryo, sans-serif;
-  font-family: 'Nunito Sans', var(--ko);
+  font-family: Fredoka, var(--ko);
+  font-weight: 500;
   font-synthesis-weight: none; /* Jua has one (already bold) weight: never fake-bold it */
   color: var(--ink);
   background: var(--bg);
   line-height: 1.5;
 }
-:lang(ja) { font-family: 'Nunito Sans', var(--ja); font-weight: 400; }
+:lang(ja) { font-family: Fredoka, var(--ja); font-weight: 700; } /* Jua is heavy; 700 keeps both lines the same weight */
 /* Display text: Fredoka for Latin/digits, Jua for Korean, M PLUS Rounded for Japanese */
 h1, h2, h3, .display, button, .chip, summary, .item-text, strong, b, label, .tag, .section-pill, .timer, .score, .medal, .rank-big {
   font-family: Fredoka, var(--ko-bold); font-weight: 700;
@@ -62,12 +62,13 @@ input:focus, select:focus, textarea:focus { border-color: var(--purple); outline
 textarea { min-height: 4.5em; resize: vertical; }
 a { color: var(--purple); }
 
-/* corner shapes from the reference board (page edges only, never over content) */
+/* corner shapes from the reference board. They sit on the left/right edges only: iPhone Safari draws
+   its status and tool bars over the top/bottom edges, which sliced shapes placed there. */
 html::before, html::after, body::before, body::after { content: ''; position: fixed; z-index: -1; pointer-events: none; border-radius: 50%; }
-html::before { width: 96px; height: 96px; left: -62px; top: 22%; border: 16px solid var(--cyan); }
-html::after { width: 190px; height: 190px; right: -95px; bottom: -95px; background: var(--purple); }
-body::before { width: 230px; height: 230px; right: 12%; top: -185px; background: var(--purple); }
-body::after { width: 170px; height: 170px; left: -85px; bottom: -85px; background: var(--pink); }
+html::before { width: 96px; height: 96px; left: -62px; top: 30%; border: 16px solid var(--cyan); }
+html::after { width: 170px; height: 170px; right: -110px; bottom: 9%; background: var(--purple); }
+body::before { width: 200px; height: 200px; right: -132px; top: 14%; background: var(--purple); }
+body::after { width: 150px; height: 150px; left: -96px; bottom: 11%; background: var(--pink); }
 
 /* bilingual: Korean on top, Japanese smaller underneath */
 .bi { display: inline-flex; flex-direction: column; gap: 0.05em; vertical-align: middle; }
@@ -151,8 +152,14 @@ body.play main > button.primary, .panel > button.primary, .ready-on { width: 100
 .item-body { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.7em; min-height: 58px; background: var(--lavender); border-radius: 16px; padding: 0.5em 0.9em; }
 .sortable .item { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .sortable .item-body::after { content: "⠿"; margin-left: auto; color: var(--purple); font-size: 1.3em; line-height: 1; }
-.ghost .item-body { opacity: 0.35; }
-.sortable-fallback .item-body { box-shadow: 0 10px 24px rgba(108, 43, 238, 0.25); }
+/* drag feedback: the picked row turns purple-edged, a dashed slot shows where it will land,
+   and the copy under the finger lifts with a purple ring */
+.sortable-chosen .item-body { background: #E6DAFF; box-shadow: inset 0 0 0 3px var(--purple); }
+.ghost .item-body { background: transparent; box-shadow: none; outline: 2px dashed var(--purple); outline-offset: -2px; }
+.ghost .item-body > *, .ghost .item-body::after { visibility: hidden; }
+.sortable-fallback { opacity: 1 !important; }
+.sortable-fallback::before { visibility: hidden; }
+.sortable-fallback .item-body { background: #fff; box-shadow: 0 0 0 3px var(--purple), 0 14px 30px rgba(108, 43, 238, 0.35); transform: scale(1.03); }
 .item-text { display: flex; flex-direction: column; gap: 0.1em; color: var(--ink); }
 .emoji { font-size: 1.6em; }
 .thumb { width: 3em; height: 3em; object-fit: cover; border-radius: 10px; }

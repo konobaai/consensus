@@ -139,8 +139,8 @@ function home() {
 // THINK → TALK → ALIGN: the game in three chips (the kit's tagline doubles as the rules).
 const howTo = () => h('section', { class: 'card how' },
   h('ol', null,
-    h('li', null, h('span', { class: 'chip cyan' }, 'THINK'), t('혼자 순서 정하기', 'ひとりで並べる')),
-    h('li', null, h('span', { class: 'chip pink' }, 'TALK'), t('팀이 함께 정하기', 'みんなで決める')),
+    h('li', null, h('span', { class: 'chip cyan' }, 'THINK'), t('혼자 답안 만들기', 'ひとりで回答')),
+    h('li', null, h('span', { class: 'chip pink' }, 'TALK'), t('팀 최종 답안 정하기', 'チームで最終回答')),
     h('li', null, h('span', { class: 'chip yellow' }, 'ALIGN'), t('정답과 비교', '正解と比べる'))));
 
 function teamLobby() {
@@ -229,7 +229,7 @@ function arrange() {
     isTeam && round.disputed && hotBox(round.disputed, byId),
     h('section', { class: 'card rank-card' },
       h('div', { class: 'card-head' },
-        h('h3', null, isTeam ? inline('팀 순위', 'チームの順位') : inline('내 순위', '自分の順位')),
+        h('h3', null, isTeam ? inline('최종 답안', '最終回答') : inline('내 답안', '自分の回答')),
         isTeam ? h('span', { class: 'chip pink' }, 'TALK') : h('span', { class: 'chip cyan' }, 'THINK')),
       isTeam ? bars() : null,
       h('p', { class: 'hint' }, isTeam
@@ -238,7 +238,7 @@ function arrange() {
       isTeam
         ? (round.teamOrder && sortable(round.teamOrder, round.topic, new Set(round.disputed?.map((d) => d.id))))
         : (round.myOrder ? sortable(round.myOrder, round.topic) : noAnswer())),
-    isTeam && round.aggregate && details('agg', inline('통합 랭킹 (평균 순위)', '統合ランキング(平均順位)'),
+    isTeam && round.aggregate && details('agg', inline('팀원 평균 답안', 'メンバー平均の回答'),
       h('ol', { class: 'rank-list plain' }, round.aggregate.map((a) => itemCard(byId[a.id], h('span', { class: 'avg' }, a.avg == null ? '-' : `${a.avg.toFixed(1)}`))))),
     isTeam && details('mine', inline('내 답안 확인', '自分の答えを確認'), round.myOrder ? orderList(round.myOrder, round.topic) : noAnswer()),
   );
@@ -269,7 +269,7 @@ function result() {
       h('div', { class: 'big-emoji' }, r.rank === 1 ? '🏆' : r.rank <= 3 ? '🎉' : '👏'),
       h('div', { class: 'rank-big' }, `${r.rank}`, h('small', null, ` / ${r.teamCount}`)),
       t(`${r.rank}위 · ${r.score}점`, `${r.rank}位 · ${r.score}点`),
-      h('p', { class: 'muted' }, t('점수가 낮을수록 정답에 가까워요', '点数が低いほど正解に近い'))),
+      h('p', { class: 'muted' }, t('100점 만점', '100点満点'))),
     r.rounds > 1 && r.total != null && h('div', { class: 'card center-text', style: 'margin-top:0.8em' },
       t(`누적 ${r.totalRank}위 · ${r.total}점 (${r.rounds}문제)`, `累計 ${r.totalRank}位 · ${r.total}点(${r.rounds}問)`)),
   );

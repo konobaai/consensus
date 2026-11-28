@@ -236,10 +236,7 @@ function final() {
           h('span', { class: 'score' }, t(`${mvp[0].score}점`, `${mvp[0].score}点`))) : null,
         f.players.length
           ? h('ol', { class: 'rank-rows compact' }, rows(f.players))
-          : h('p', { class: 'muted' }, t('개인 기록이 없어요', '個人の記録はありません')),
-        h('p', { class: 'muted note' }, t(
-          '개인 점수 = 문제마다 개인 답안 점수의 합 (낮을수록 좋음). 답하지 않은 문제는 그 문제의 최하위 점수.',
-          '個人点数 = 各問の個人回答の点数の合計(低いほど良い)。答えなかった問題はその問の最下位の点数。')))),
+          : h('p', { class: 'muted' }, t('개인 기록이 없어요', '個人の記録はありません')))),
     h('div', { class: 'row actions' }, h('button', { onclick: () => emit('resume') }, t('← 게임 계속하기', '← ゲームを続ける'))),
   );
 }

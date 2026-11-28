@@ -38,7 +38,7 @@ const newSession = () => ({
 
 const membersOf = (teamId) => Object.values(S.players).filter((p) => p.teamId === teamId);
 // Teams that play this round. A team everyone left keeps its past scores but sits out
-// (cumulative scoring then counts it as that round's worst).
+// (cumulative scoring then adds 0 for that round).
 const playingTeams = () => S.teams.filter((t) => membersOf(t.id).length);
 const teamOf = (pid) => S.teams.find((t) => t.id === S.players[pid]?.teamId);
 
@@ -100,12 +100,12 @@ function advance() {
     R.endsAt = Date.now() + TEAM_MS;
   } else if (S.phase === 'team') {
     const answer = R.topic.items.map((i) => i.id);
-    const players = {}; // pid -> individual score; kept for the final MVP ranking only
+    const players = {}; // pid -> individual points; kept for the final MVP ranking only
     for (const t of S.teams.filter((x) => R.team[x.id])) { // teams that got a starting order at the switch
       const answers = locked(t.id);
-      for (const x of answers) players[x.pid] = G.scoreOrder(x.order, answer);
+      for (const x of answers) players[x.pid] = G.points(x.order, answer);
       R.results[t.id] = {
-        score: G.scoreOrder(R.team[t.id], answer),
+        score: G.points(R.team[t.id], answer),
         indivAvg: G.mean(answers.map((x) => players[x.pid])),
       };
     }
@@ -173,7 +173,7 @@ function rankings() {
 }
 
 // End-of-game standings: teams and individuals, cumulative over every round played.
-// A player who skipped a round gets that round's worst individual score (same rule as teams).
+// Points out of 100 per round, summed; a round someone didn't play adds 0.
 function finalResults() {
   const teamName = (id) => S.teams.find((t) => t.id === id)?.name ?? '-';
   const teams = G.rankByScore(G.cumulativeTotals(S.history, S.teams.map((t) => t.id))).map((e) => ({ ...e, name: teamName(e.id) }));
@@ -193,7 +193,8 @@ function hostView() {
     const f = finalResults();
     // Player ids double as login tokens, so they never leave the server.
     const strip = ({ id, ...e }) => e;
-    final = { rounds: f.rounds, teams: f.teams.map(strip), players: f.players.filter((e) => e.rank <= 10).map(strip), playerCount: f.players.length };
+    const top = (list) => list.filter((e) => e.rank <= 5).map(strip); // big screen shows the top 5 only
+    final = { rounds: f.rounds, teams: top(f.teams), players: top(f.players), playerCount: f.players.length };
   }
   return {
     role: 'host',
