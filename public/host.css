@@ -20,7 +20,7 @@ button.big { font-size: 1.3em; padding: 0.8em 2.4em; }
 .lobby-hero .burst { left: -0.4em; top: -0.6em; transform: rotate(-20deg); }
 .lobby-hero .tagline-en { margin: 0; }
 .team-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(12em, 1fr)); gap: 0.6em; }
-.team-grid li { background: var(--lavender); border: 2px solid transparent; border-radius: 16px; padding: 0.7em 0.9em; display: flex; gap: 0.6em; align-items: center; }
+.team-grid li { background: var(--lavender); border: 2px solid transparent; border-radius: 16px; padding: 0.45em 0.9em; display: flex; gap: 0.6em; align-items: center; }
 .team-grid li strong { flex: 1; color: var(--purple); }
 .team-grid li.is-ready { border-color: var(--ok); }
 .ready-dot { display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--ok); color: #fff; font-weight: 800; }
@@ -87,12 +87,16 @@ button.rank-row:hover { border-color: var(--edge); background: var(--lavender); 
 .check { display: flex; gap: 0.6em; align-items: center; }
 .check input { width: auto; }
 
-/* cumulative standings board (Kahoot-style). Rows sit at --i * step; changing --i slides them. */
-.board { list-style: none; padding: 0; margin: 0; position: relative; font-size: 1.15em; height: calc(var(--n) * 3.5em); }
+/* cumulative standings board (Kahoot-style). Rows sit at column --c, row --r; changing them slides the row. */
+.board { list-style: none; padding: 0; margin: 0; position: relative; font-size: 1.15em; --step: 3.5em; height: calc(var(--rows) * var(--step)); }
 .board-row {
-  position: absolute; left: 0; right: 0; top: 0; height: 3.1em; font-size: 1em; padding: 0.3em 1.1em;
-  transform: translateY(calc(var(--i) * 3.5em)); transition: transform 1.2s cubic-bezier(0.5, -0.15, 0.3, 1.2);
+  position: absolute; left: 0; right: 0; top: 0; height: calc(var(--step) - 0.4em); font-size: 1em; padding: 0.3em 1.1em;
+  transform: translate(calc(var(--c) * (100% + 1em)), calc(var(--r) * var(--step))); transition: transform 1.2s cubic-bezier(0.5, -0.15, 0.3, 1.2);
 }
+.board.two-col { font-size: 1em; --step: 2.5em; }
+.board.two-col .board-row { right: auto; width: calc(50% - 0.5em); padding: 0.2em 1em; }
+.rank-rows.two-col { grid-template-columns: 1fr 1fr; grid-auto-flow: column; gap: 0.4em 1em; }
+.rank-rows.two-col .rank-row { font-size: 1em; padding: 0.3em 1em; }
 .board-row.climb { z-index: 2; box-shadow: 0 6px 18px rgba(108, 43, 238, 0.22); }
 .board-row .gain { opacity: 0; transform: scale(0.6); transition: opacity 0.3s, transform 0.3s; color: var(--ok); font-weight: 700; }
 .board-row.gained .gain { opacity: 1; transform: none; }

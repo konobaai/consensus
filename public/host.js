@@ -153,10 +153,12 @@ function ranking() {
     ui.open.clear();
   }
   ui.board = null; // so entering the standings plays the animation again
+  const wide = isWide(r.round);
   return h('main', { class: 'ranking' },
     h('h1', { class: 'center-text' }, bi(state.round.topic.title)),
     section('이번 문제 순위', '今回の順位'),
-    h('ul', { class: 'rank-rows' }, r.round.map(teamRow)),
+    h('ul', { class: `rank-rows${wide ? ' two-col' : ''}`, style: wide ? `grid-template-rows: repeat(${Math.ceil(r.round.length / 2)}, auto)` : null },
+      r.round.map((e) => teamRow(e, wide))),
     h('div', { class: 'row actions' }, h('button', { class: 'primary big', onclick: () => emit('standings') }, t('다음 ▶', '次へ ▶'))),
   );
 }
@@ -178,30 +180,36 @@ function standings() {
 
 const medalText = (rank) => (rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `${rank}`);
 const medal = (rank) => h('span', { class: 'medal' }, medalText(rank));
-const setScore = (el, n) => { el.querySelector('.ko').textContent = `${n}점`; el.querySelector('.ja').textContent = `${n}点`; };
+// More than 5 teams: two compact columns with bare-number scores, so up to 16 teams fit one 1080p screen.
+const isWide = (list) => list.length > 5;
+const scoreText = (n, wide) => (wide ? `${n}` : t(`${n}점`, `${n}点`));
 
 // Kahoot-style board: rows start at last round's standings, the round's points pop in,
 // totals count up while rows slide to their new places, then ▲/▼ shows who moved.
 // After round 1 there are no earlier standings: rows start at 0 with no medal and no ▲/▼.
 function board(total, first) {
-  const list = h('ol', { class: 'board', style: `--n:${total.length}` });
+  const wide = isWide(total);
+  const per = wide ? Math.ceil(total.length / 2) : total.length; // rows per column
+  const place = (li, pos) => { li.style.setProperty('--c', Math.floor(pos / per)); li.style.setProperty('--r', pos % per); };
+  const list = h('ol', { class: `board${wide ? ' two-col' : ''}`, style: `--rows:${per}` });
   for (const [i, e] of total.entries()) {
     const rank = medal(first ? '' : e.prevRank);
-    const score = h('span', { class: 'score' }, t(`${e.prevScore}점`, `${e.prevScore}点`));
+    const score = h('span', { class: 'score' }, scoreText(e.prevScore, wide));
     const moved = first ? 0 : e.prevRank - e.rank;
-    const li = h('li', { class: `rank-row board-row${moved > 0 ? ' climb' : ''}`, style: `--i:${e.prevPos}` },
+    const li = h('li', { class: `rank-row board-row${moved > 0 ? ' climb' : ''}` },
       rank, h('strong', null, e.name),
       h('span', { class: 'gain' }, `+${e.score - e.prevScore}`),
       score,
       first ? null : h('span', { class: `move ${moved > 0 ? 'up' : moved < 0 ? 'down' : ''}` }, moved > 0 ? `▲${moved}` : moved < 0 ? `▼${-moved}` : '–'));
+    place(li, e.prevPos);
     list.append(li);
     setTimeout(() => li.classList.add('gained'), 500);
     setTimeout(() => {
-      li.style.setProperty('--i', i);
+      place(li, i);
       const t0 = performance.now();
       const step = (now) => {
         const p = Math.min(1, (now - t0) / 1200);
-        setScore(score, Math.round(e.prevScore + (e.score - e.prevScore) * p));
+        score.replaceChildren(scoreText(Math.round(e.prevScore + (e.score - e.prevScore) * p), wide));
         if (p < 1) requestAnimationFrame(step);
         else { rank.textContent = medalText(e.rank); li.classList.add('moved'); }
       };
@@ -241,12 +249,12 @@ function final() {
   );
 }
 
-function teamRow(e) {
+function teamRow(e, wide) {
   const open = ui.open.has(e.id);
   const toggle = () => { open ? ui.open.delete(e.id) : ui.open.add(e.id); render(); };
   return h('li', { class: open ? 'open' : '' },
     h('button', { class: 'rank-row', onclick: toggle },
-      medal(e.rank), h('strong', null, e.name), h('span', { class: 'score' }, t(`${e.score}점`, `${e.score}点`)), h('span', { class: 'chev' }, open ? '▲' : '▼')),
+      medal(e.rank), h('strong', null, e.name), h('span', { class: 'score' }, scoreText(e.score, wide)), h('span', { class: 'chev' }, open ? '▲' : '▼')),
     open && h('div', { class: 'detail' },
       h('table', null,
         h('thead', null, h('tr', null, h('th', null, t('항목', '項目')), h('th', null, t('팀', 'チーム')), h('th', null, t('정답', '正解')), h('th', null, t('차이', '差')))),
