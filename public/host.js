@@ -281,6 +281,28 @@ function aimBeams(el, col, lifted) {
   }
 }
 
+// MVP announcement: a court herald pops up with a rolled scroll, calls out, and unrolls it to reveal
+// the MVP (only the MVP is named). Timing matches REVEAL_MS.mvp in server.js.
+function mvpShow(f) {
+  const scroll = h('div', { class: 'scroll' },
+    h('div', { class: 'paper' },
+      h('div', { class: 'decree-head' }, '👑 MVP'),
+      f.mvp.length
+        ? [f.mvp.map((e) => h('div', { class: 'decree-name' }, h('strong', null, e.name), h('small', null, e.team))),
+          h('div', { class: 'decree-score' }, pts(f.mvp[0].score))]
+        : h('p', { class: 'muted' }, t('개인 기록이 없어요', '個人の記録はありません'))),
+    h('span', { class: 'roller l' }), h('span', { class: 'roller r' }));
+  const bubble = h('div', { class: 'bubble' }, t('MVP를 발표하노라~!', 'MVPを発表いたす〜!'));
+  const stage = h('div', { class: 'stage' }, bubble, herald(), scroll);
+  const el = h('main', { class: 'final mvp-screen' }, stage,
+    h('div', { class: 'row actions' }, resumeButton()));
+  later(200, () => stage.classList.add('up'));
+  later(1100, () => bubble.classList.add('up'));
+  later(2200, () => scroll.classList.add('open'));
+  later(3000, () => confetti(el));
+  return el;
+}
+
 // The herald: the illustration uploaded on the topics page (/herald-image, kept in the database, never in git),
 // or, when there is none, the drawn king below.
 function herald() {
