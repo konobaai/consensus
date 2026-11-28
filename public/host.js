@@ -237,6 +237,7 @@ const pts = (n) => t(`${n}점`, `${n}点`);
 // Timing matches REVEAL_MS.teams in server.js (phones show team ranks once 1st is up).
 function podium(f) {
   const slot = (e, place) => e && h('div', { class: `podium-col p${place}` },
+    place === 1 && h('div', { class: 'pool' }), // spotlight circle: rises with the column, lights name, medal and score
     h('div', { class: 'podium-name' }, e.name),
     h('div', { class: 'podium-block' },
       h('span', { class: `medal-disc m${Math.min(e.rank, 4)}` }, `${e.rank}`),
@@ -246,7 +247,7 @@ function podium(f) {
   const runners = rest.length ? h('div', { class: 'runners' }, h('span', { class: 'runners-title' }, 'RUNNERS-UP'),
     rest.map((e) => h('span', { class: 'runner' }, h('b', null, `${e.rank}`), h('strong', null, e.name), h('span', { class: 'score' }, pts(e.score))))) : null;
   const el = h('main', { class: 'final podium-screen' },
-    h('div', { class: 'fx', 'aria-hidden': 'true' }),
+    h('div', { class: 'fx', 'aria-hidden': 'true' }, h('div', { class: 'beam left' }), h('div', { class: 'beam right' })),
     h('h1', { class: 'center-text' }, '🏁 ', inline('최종 팀 순위', '最終チーム順位'), h('small', { class: 'muted' }, inline(`${f.rounds}문제 누적`, `${f.rounds}問の累計`))),
     h('div', { class: 'podium' }, cols[2], cols[1], cols[3]),
     runners,
@@ -256,70 +257,28 @@ function podium(f) {
   later(1000, () => cols[3]?.classList.add('up'));
   later(2600, () => cols[2]?.classList.add('up'));
   later(4200, () => el.classList.add('dim'));
-  later(4700, () => { if (cols[1]) spotlights(el, cols[1]); el.classList.add('spot'); });
-  later(5600, () => { cols[1]?.classList.add('up'); confetti(el); });
+  later(4700, () => { if (cols[1]) aimBeams(el, cols[1], false); el.classList.add('spot'); }); // swing onto 1st's floor spot
+  later(5600, () => {
+    if (cols[1]) { el.classList.add('follow'); aimBeams(el, cols[1], true); cols[1].classList.add('up'); } // rise together
+    confetti(el);
+  });
   new Image().src = '/herald-image'; // warm the cache for the MVP screen
   later(11000, () => el.classList.remove('dim', 'spot'));
   return el;
 }
 
-// Two spotlights from the top corners. Each cone ends in a round pool of light on 1st place's medal and is
-// redrawn every frame from where the medal really is: the cones swing in onto 1st's spot on the floor
-// (0.9 s, landing as the column starts to rise) and then ride up with it, overshoot included.
-function spotlights(el, col) {
-  const NS = 'http://www.w3.org/2000/svg';
-  const mk = (tag, attrs = {}, ...kids) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.append(...kids); return e; };
-  const shapes = [0, 1].map(() => ({ cone: mk('path'), end: mk('ellipse') }));
-  const pool = mk('ellipse', { fill: 'url(#poolLight)' });
-  const layer = mk('svg', { class: 'beams', 'aria-hidden': 'true' },
-    mk('defs', {},
-      mk('filter', { id: 'beamSoft' }, mk('feGaussianBlur', { stdDeviation: 5 })),
-      mk('radialGradient', { id: 'poolLight' }, mk('stop', { offset: 0, 'stop-color': '#FFF6D8', 'stop-opacity': 0.6 }), mk('stop', { offset: 1, 'stop-color': '#FFF6D8', 'stop-opacity': 0 }))),
-    mk('g', { fill: '#FFF2C6', opacity: 0.42, filter: 'url(#beamSoft)' }, ...shapes.flatMap((x) => [x.cone, x.end])), // grouped so overlaps don't double up
-    pool);
-  el.append(layer);
-  const t0 = performance.now();
-  const ease = (x) => 1 - (1 - x) ** 3;
-  const frame = (now) => {
-    const W = innerWidth, H = innerHeight;
-    layer.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    const d = col.querySelector('.medal-disc').getBoundingClientRect();
-    const tx = d.left + d.width / 2, ty = d.top + d.height / 2;
-    const k = ease(Math.min(1, (now - t0) / 900));
-    const rx = col.offsetWidth * 0.62, ry = rx * 0.32;
-    shapes.forEach(({ cone, end }, i) => {
-      const sx = W * (i ? 0.93 : 0.07), sy = -H * 0.05; // lamp
-      const fx = i ? W * 1.2 : -W * 0.2, fy = H * 1.05; // where the light starts its swing, off-screen
-      const cx = fx + (tx - fx) * k, cy = fy + (ty - fy) * k;
-      cone.setAttribute('d', `M${sx - 8} ${sy} L${sx + 8} ${sy} L${cx + rx} ${cy} A${rx} ${ry} 0 0 1 ${cx - rx} ${cy} Z`);
-      for (const [a, v] of Object.entries({ cx, cy, rx, ry })) end.setAttribute(a, v);
-    });
-    for (const [a, v] of Object.entries({ cx: tx, cy: ty, rx: rx * 1.15, ry: ry * 1.4, opacity: k * k })) pool.setAttribute(a, v);
-    if (el.isConnected && now - t0 < 7000) requestAnimationFrame(frame);
-  };
-  requestAnimationFrame(frame);
-}
-
-// MVP announcement: a court herald pops up with a rolled scroll, calls out, and unrolls it to reveal
-// the MVP (only the MVP is named). Timing matches REVEAL_MS.mvp in server.js.
-function mvpShow(f) {
-  const scroll = h('div', { class: 'scroll' },
-    h('div', { class: 'paper' },
-      h('div', { class: 'decree-head' }, '👑 MVP'),
-      f.mvp.length
-        ? [f.mvp.map((e) => h('div', { class: 'decree-name' }, h('strong', null, e.name), h('small', null, e.team))),
-          h('div', { class: 'decree-score' }, pts(f.mvp[0].score))]
-        : h('p', { class: 'muted' }, t('개인 기록이 없어요', '個人の記録はありません'))),
-    h('span', { class: 'roller l' }), h('span', { class: 'roller r' }));
-  const bubble = h('div', { class: 'bubble' }, t('MVP를 발표하노라~!', 'MVPを発表いたす〜!'));
-  const stage = h('div', { class: 'stage' }, bubble, herald(), scroll);
-  const el = h('main', { class: 'final mvp-screen' }, stage,
-    h('div', { class: 'row actions' }, resumeButton()));
-  later(200, () => stage.classList.add('up'));
-  later(1100, () => bubble.classList.add('up'));
-  later(2200, () => scroll.classList.add('open'));
-  later(3000, () => confetti(el));
-  return el;
+// Point both spotlight beams at the light circle on 1st place's column. The column waits at translateY(60%)
+// until it rises; `lifted` aims at where the circle will be once it is up. Only transforms animate (smooth on
+// a big screen): the beams are cut to the risen distance and fade out at the tip under the circle.
+function aimBeams(el, col, lifted) {
+  const pool = col.querySelector('.pool'), r = col.getBoundingClientRect();
+  const tx = r.left + r.width / 2, low = r.top + pool.offsetTop + pool.offsetHeight / 2, up = low - 0.6 * col.offsetHeight;
+  for (const b of el.querySelectorAll('.beam')) { // beams sit in a fixed full-screen layer, so offsets are viewport px
+    const ox = b.offsetLeft + b.offsetWidth / 2, oy = b.offsetTop;
+    const dy = (lifted ? up : low) - oy;
+    b.style.setProperty('--a', `${(-Math.atan2(tx - ox, dy) * 180) / Math.PI}deg`);
+    b.style.setProperty('--len', `${Math.round(Math.hypot(tx - ox, up - oy))}px`);
+  }
 }
 
 // The herald: the illustration uploaded on the topics page (/herald-image, kept in the database, never in git),
@@ -369,7 +328,7 @@ function drawnHerald() {
 function confetti(into) {
   const colors = ['#6C2BEE', '#FFD83D', '#23D9EF', '#FF4FA0', '#FFFFFF', '#9B6BFF'];
   const box = h('div', { class: 'confetti', 'aria-hidden': 'true' });
-  for (let i = 0; i < 150; i++) {
+  for (let i = 0; i < 100; i++) {
     box.append(h('i', { style: `--x:${(Math.random() * 100).toFixed(1)}vw;--dx:${((Math.random() - 0.5) * 30).toFixed(1)}vw;--d:${(Math.random() * 0.9).toFixed(2)}s;--t:${(2.6 + Math.random() * 2).toFixed(2)}s;--r:${Math.round(Math.random() * 1080 - 540)}deg;background:${colors[i % colors.length]};${i % 3 ? '' : 'border-radius:50%;'}` }));
   }
   into.append(box);

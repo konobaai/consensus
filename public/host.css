@@ -118,9 +118,26 @@ button.rank-row:hover { border-color: var(--edge); background: var(--lavender); 
 /* end-of-game shows: a dimmed layer and spotlights (podium), falling confetti (both screens) */
 .fx { position: fixed; inset: 0; z-index: 10; pointer-events: none; background: rgba(16, 6, 40, 0.8); opacity: 0; transition: opacity 0.6s; }
 .dim .fx { opacity: 1; }
-/* spotlight layer (drawn per frame by spotlights() in host.js), screened over the dimmed page and 1st place */
-.beams { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 12; pointer-events: none; mix-blend-mode: screen; opacity: 0; transition: opacity 0.5s; }
-.spot .beams { opacity: 1; }
+/* Spotlights: two cones from the top corners (aimed by aimBeams() in host.js) that fade out under a round light
+   circle on 1st place. Only opacity and transforms animate, so it stays smooth on a big screen. */
+.beam {
+  position: absolute; top: -6vh; width: 15vw; height: var(--len, 100vh); opacity: 0; transform-origin: 50% 0;
+  background: linear-gradient(to bottom, rgba(255, 244, 200, 0.2), rgba(255, 244, 200, 0.45));
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent);
+  transition: opacity 0.5s, transform 0.9s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.beam.left { left: 6vw; transform: rotate(calc(var(--a, -30deg) + 45deg)); }
+.beam.right { right: 6vw; transform: rotate(calc(var(--a, 30deg) - 45deg)); }
+.spot .beam { opacity: 1; transform: rotate(var(--a)); }
+.follow .beam { transition: opacity 0.5s, transform 0.7s cubic-bezier(0.3, 1.6, 0.5, 1); } /* same easing as the rise */
+.pool {
+  position: absolute; z-index: 1; left: 50%; top: -1.6em; width: 18em; height: 17em; margin-left: -9em; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 244, 205, 0.55), rgba(255, 244, 205, 0.35) 62%, rgba(255, 244, 205, 0));
+  opacity: 0; transition: opacity 0.6s;
+}
+.spot .pool { opacity: 1; }
+.p1 .podium-name, .p1 .medal-disc, .p1 .podium-score { position: relative; z-index: 2; } /* text stays crisp above the light */
 .confetti { position: fixed; inset: 0; z-index: 13; pointer-events: none; overflow: hidden; }
 .confetti i { position: absolute; top: -4vh; left: var(--x); width: 0.55em; height: 0.85em; animation: fall var(--t) cubic-bezier(0.25, 0.6, 0.4, 1) var(--d) both; }
 @keyframes fall {
@@ -143,7 +160,7 @@ button.rank-row:hover { border-color: var(--edge); background: var(--lavender); 
 .p3 .podium-block { height: 24vh; background: #A983F5; }
 .p1 .podium-name { font-size: 1.9em; white-space: nowrap; }
 .podium-name { text-wrap: balance; }
-.spot .p1 .podium-block { background: radial-gradient(ellipse at 50% 22%, #9A66FF, var(--purple) 65%); box-shadow: 0 0 70px 14px rgba(255, 230, 150, 0.55); }
+.spot .p1 .podium-block { box-shadow: 0 0 60px 10px rgba(255, 230, 150, 0.45); }
 .medal-disc { display: grid; place-items: center; width: 2.6em; height: 2.6em; border-radius: 50%; border: 4px solid #fff; font: 700 1.5em Fredoka, sans-serif; color: var(--ink); box-shadow: 0 4px 12px rgba(32, 17, 61, 0.2); }
 .m1 { background: var(--yellow); }
 .m2 { background: #E4E0EE; }
@@ -183,7 +200,7 @@ button.rank-row:hover { border-color: var(--edge); background: var(--lavender); 
 .decree-name small { font-size: 1.1em; color: var(--muted); }
 .decree-score { font-size: 1.2em; color: var(--purple); }
 @media (prefers-reduced-motion: reduce) {
-  .podium-col, .runners, .stage, .bubble, .paper, .roller, .beams, .fx { transition: none; }
+  .podium-col, .runners, .stage, .bubble, .paper, .roller, .beam, .pool, .fx { transition: none; }
   .confetti { display: none; }
 }
 .actions > button:not(.primary) { flex: 0 1 auto; }
