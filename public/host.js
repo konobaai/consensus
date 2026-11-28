@@ -256,10 +256,25 @@ function podium(f) {
   later(1000, () => cols[3]?.classList.add('up'));
   later(2600, () => cols[2]?.classList.add('up'));
   later(4200, () => el.classList.add('dim'));
-  later(4700, () => el.classList.add('spot'));
-  later(5600, () => { cols[1]?.classList.add('up'); confetti(el); });
+  later(4700, () => { if (cols[1]) aimBeams(el, cols[1], 0); el.classList.add('spot'); }); // swing in onto 1st's spot on the floor
+  later(5600, () => {
+    if (cols[1]) { el.classList.add('follow'); aimBeams(el, cols[1], 0.6 * cols[1].offsetHeight); cols[1].classList.add('up'); } // rise together
+    confetti(el);
+  });
   later(11000, () => el.classList.remove('dim', 'spot'));
   return el;
+}
+
+// Point both spotlight beams at the medal on 1st place's column. `rise` is how far (px) the column still has to
+// come up (it starts at translateY(60%)), so the beams can travel up with it.
+function aimBeams(el, col, rise) {
+  const disc = col.querySelector('.medal-disc').getBoundingClientRect();
+  const tx = disc.left + disc.width / 2, ty = disc.top + disc.height / 2 - rise;
+  for (const b of el.querySelectorAll('.beam')) { // beams sit in a fixed full-screen layer, so offsets are viewport px
+    const dx = tx - (b.offsetLeft + b.offsetWidth / 2), dy = ty - b.offsetTop;
+    b.style.setProperty('--a', `${(-Math.atan2(dx, dy) * 180) / Math.PI}deg`);
+    b.style.setProperty('--len', `${Math.round(Math.hypot(dx, dy) * 1.35)}px`);
+  }
 }
 
 // MVP announcement: a court herald pops up with a rolled scroll, calls out, and unrolls it to reveal
@@ -284,28 +299,43 @@ function mvpShow(f) {
   return el;
 }
 
-// Chibi court official (black winged hat, purple robe) in the kit's colours.
+// The herald: a king in a red dragon robe (gold roundels on chest and shoulders) and a black ikseongwan hat.
+// The face is /brand/herald-face.png (an illustrated photo, cut to an oval); if it is missing, a drawn face shows instead.
 function herald() {
-  const svg = (tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
-  const root = svg('svg', { class: 'herald', viewBox: '0 0 200 200', 'aria-hidden': 'true' });
-  const parts = [
-    ['path', { d: 'M28 200 Q30 138 100 130 Q170 138 172 200 Z', fill: '#6C2BEE' }], // robe
-    ['path', { d: 'M78 134 L100 168 L122 134 Z', fill: '#fff' }], // collar
-    ['circle', { cx: 100, cy: 92, r: 44, fill: '#FFE0C2' }], // face
-    ['ellipse', { cx: 40, cy: 62, rx: 28, ry: 8, fill: '#20113D', transform: 'rotate(-8 40 62)' }], // hat wings
-    ['ellipse', { cx: 160, cy: 62, rx: 28, ry: 8, fill: '#20113D', transform: 'rotate(8 160 62)' }],
-    ['ellipse', { cx: 100, cy: 40, rx: 30, ry: 24, fill: '#20113D' }], // hat crown
-    ['path', { d: 'M56 74 Q58 46 100 46 Q142 46 144 74 Z', fill: '#20113D' }], // hat brim
-    ['rect', { x: 58, y: 68, width: 84, height: 7, rx: 3, fill: '#FFD83D' }], // hat band
-    ['ellipse', { cx: 84, cy: 92, rx: 4.5, ry: 6, fill: '#20113D' }], // eyes
-    ['ellipse', { cx: 116, cy: 92, rx: 4.5, ry: 6, fill: '#20113D' }],
-    ['circle', { cx: 74, cy: 106, r: 7, fill: '#FF4FA0', opacity: 0.35 }], // cheeks
-    ['circle', { cx: 126, cy: 106, r: 7, fill: '#FF4FA0', opacity: 0.35 }],
-    ['ellipse', { cx: 100, cy: 119, rx: 9, ry: 7, fill: '#B0234F' }], // calling-out mouth
-    ['path', { d: 'M93 129 Q100 146 107 129 Z', fill: '#20113D' }], // little beard
-  ];
-  for (const [tag, attrs] of parts) root.append(svg(tag, attrs));
-  return root;
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = (tag, attrs, ...kids) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.append(...kids); return e; };
+  const grad = (id, type, stops, attrs = {}) => svg(`${type}Gradient`, { id, ...attrs }, ...stops.map(([o, c]) => svg('stop', { offset: o, 'stop-color': c })));
+  const roundel = (cx, cy, r) => svg('g', null,
+    svg('circle', { cx, cy, r, fill: 'url(#hGold)', stroke: '#9C6B12', 'stroke-width': 1.5 }),
+    svg('circle', { cx, cy, r: r * 0.72, fill: 'none', stroke: '#B8860B', 'stroke-width': 1.2 }),
+    svg('path', { d: `M${cx} ${cy - r * 0.5} Q${cx + r * 0.12} ${cy - r * 0.12} ${cx + r * 0.5} ${cy} Q${cx + r * 0.12} ${cy + r * 0.12} ${cx} ${cy + r * 0.5} Q${cx - r * 0.12} ${cy + r * 0.12} ${cx - r * 0.5} ${cy} Q${cx - r * 0.12} ${cy - r * 0.12} ${cx} ${cy - r * 0.5} Z`, fill: '#B8860B' }));
+  const drawn = svg('g', { display: 'none' }, // fallback face
+    svg('ellipse', { cx: 130, cy: 128, rx: 54, ry: 70, fill: '#FFE0C2' }),
+    svg('ellipse', { cx: 112, cy: 132, rx: 5, ry: 6.5, fill: '#20113D' }), svg('ellipse', { cx: 148, cy: 132, rx: 5, ry: 6.5, fill: '#20113D' }),
+    svg('circle', { cx: 100, cy: 150, r: 8, fill: '#FF4FA0', opacity: 0.3 }), svg('circle', { cx: 160, cy: 150, r: 8, fill: '#FF4FA0', opacity: 0.3 }),
+    svg('path', { d: 'M118 166 Q130 178 142 166', fill: 'none', stroke: '#B0234F', 'stroke-width': 4, 'stroke-linecap': 'round' }));
+  const face = svg('image', { href: '/brand/herald-face.png', x: 70, y: 40, width: 120, height: 178 });
+  face.addEventListener('error', () => { face.remove(); drawn.removeAttribute('display'); });
+  return svg('svg', { class: 'herald', viewBox: '0 0 260 260', 'aria-hidden': 'true' },
+    svg('defs', null,
+      grad('hRobe', 'linear', [['0', '#D9263F'], ['1', '#9E1028']], { x1: 0, y1: 0, x2: 0, y2: 1 }),
+      grad('hGold', 'radial', [['0', '#FFE7A0'], ['0.7', '#F2C14E'], ['1', '#D49A1F']]),
+      grad('hHat', 'linear', [['0', '#3A2C46'], ['1', '#120C18']], { x1: 0, y1: 0, x2: 0, y2: 1 })),
+    svg('path', { d: 'M66 96 Q62 60 130 56 Q198 60 194 96 L198 196 Q130 210 62 196 Z', fill: '#2E2026' }), // long hair behind the face
+    drawn, face,
+    // robe: shoulders, white crossed collar, gold roundels
+    svg('path', { d: 'M18 260 Q22 204 82 194 L178 194 Q238 204 242 260 Z', fill: 'url(#hRobe)' }),
+    svg('path', { d: 'M100 194 L130 236 L160 194 Z', fill: '#FFFDF7' }),
+    svg('path', { d: 'M100 194 L130 236 L160 194', fill: 'none', stroke: '#F2C14E', 'stroke-width': 3 }),
+    svg('path', { d: 'M116 194 L142 226', stroke: '#C9B9A6', 'stroke-width': 2 }),
+    roundel(58, 222, 17), roundel(202, 222, 17), roundel(130, 254, 19),
+    // ikseongwan: two upright lobes at the back, rounded cap, gold trims
+    svg('circle', { cx: 106, cy: 30, r: 17, fill: 'url(#hHat)' }), svg('circle', { cx: 154, cy: 30, r: 17, fill: 'url(#hHat)' }),
+    svg('path', { d: 'M62 92 Q58 34 130 30 Q202 34 198 92 Z', fill: 'url(#hHat)' }),
+    svg('path', { d: 'M86 40 Q130 30 174 40', fill: 'none', stroke: '#F2C14E', 'stroke-width': 3 }),
+    svg('rect', { x: 125, y: 33, width: 3, height: 56, fill: '#F2C14E' }), svg('rect', { x: 132, y: 33, width: 3, height: 56, fill: '#F2C14E' }),
+    svg('rect', { x: 61, y: 84, width: 138, height: 9, rx: 4, fill: 'url(#hGold)' }),
+    svg('ellipse', { cx: 102, cy: 52, rx: 16, ry: 7, fill: '#fff', opacity: 0.14 }));
 }
 
 function confetti(into) {
