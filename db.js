@@ -7,10 +7,15 @@ let pool = null;
 let local = {};
 
 export async function initDb() {
-  if (process.env.DATABASE_URL) {
-    pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 3 });
+  const url = process.env.DATABASE_URL;
+  if (url) {
+    // Clear startup errors for the usual paste mistakes; only the host is logged, never the password.
+    const hint = "DATABASE_URL must be Neon's connection string: postgresql://user:password@ep-....neon.tech/neondb?sslmode=require";
+    if (!/^postgres(ql)?:\/\//.test(url)) throw new Error(`DATABASE_URL does not start with postgresql://. ${hint}`);
+    pool = new pg.Pool({ connectionString: url, max: 3 });
     pool.on('error', (e) => console.error('db idle client error', e.message)); // Neon drops idle connections
-    await pool.query('create table if not exists kv (key text primary key, value jsonb not null, updated_at timestamptz not null default now())');
+    await pool.query('create table if not exists kv (key text primary key, value jsonb not null, updated_at timestamptz not null default now())')
+      .catch((e) => { throw new Error(`Cannot reach the database at ${new URL(url).hostname} (${e.code || e.message}). ${hint}`); });
     console.log('storage: postgres');
   } else {
     local = JSON.parse(await readFile(FILE, 'utf8').catch(() => '{}'));
