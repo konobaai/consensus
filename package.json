@@ -1,0 +1,23 @@
+{
+  "name": "consensus",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Consensus ranking game for a Korea-Japan exchange event",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "express": "^5.3.0",
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.4",
+    "sortablejs": "^1.15.7"
+  }
+}

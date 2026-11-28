@@ -1,0 +1,14 @@
+# dependencies
+node_modules
+
+# secrets: ADMIN_KEY, DATABASE_URL, ANTHROPIC_API_KEY go in Render's dashboard, never in git
+.env
+.env.*
+
+# local fallback DB (session state, test data)
+data/local-db.json
+
+# OS / editor / tooling
+.DS_Store
+*.log
+.claude/

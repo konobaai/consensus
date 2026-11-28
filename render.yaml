@@ -1,0 +1,16 @@
+# Render Blueprint: free web service. Values marked sync:false are typed in on the Render dashboard.
+services:
+  - type: web
+    name: consensus
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: ADMIN_KEY # host screen password: letters and numbers only (it goes in the URL)
+        sync: false
+      - key: DATABASE_URL # Neon connection string
+        sync: false
+      - key: ANTHROPIC_API_KEY # optional; leave empty to use the claude.ai copy-paste flow
+        sync: false
