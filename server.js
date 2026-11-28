@@ -18,6 +18,8 @@ const TEAM_MS = (Number(process.env.TEAM_SEC) || 300) * 1000;
 const TIMED = ['individual', 'team'];
 const AFTER_SUBMIT = ['submitted', 'reveal', 'ranking', 'standings'];
 const RANKED = ['ranking', 'standings']; // this round's ranking, then cumulative standings
+// When the host's final animations land (public/host.js podium() and mvpShow()): phones show each result from then.
+const REVEAL_MS = { teams: 6500, mvp: 3200 };
 const path = (p) => fileURLToPath(new URL(p, import.meta.url));
 
 // ---------- state ----------
@@ -193,8 +195,13 @@ function hostView() {
     const f = finalResults();
     // Player ids double as login tokens, so they never leave the server.
     const strip = ({ id, ...e }) => e;
-    const top = (list) => list.filter((e) => e.rank <= 5).map(strip); // big screen shows the top 5 only
-    final = { rounds: f.rounds, teams: top(f.teams), players: top(f.players), playerCount: f.players.length };
+    final = {
+      rounds: f.rounds,
+      step: S.reveal?.mvp ? 'mvp' : 'teams', // team podium first, then the MVP announcement
+      teams: f.teams.filter((e) => e.rank <= 5).map(strip), // podium top 3 + runners-up
+      mvp: f.players.filter((e) => e.rank === 1).map(strip),
+      playerCount: f.players.length,
+    };
   }
   return {
     role: 'host',
@@ -250,12 +257,12 @@ function playerView(pid) {
     const f = finalResults();
     const tm = team && f.teams.find((e) => e.id === team.id);
     const mine = f.players.find((e) => e.id === pid);
-    v.final = {
-      rounds: f.rounds,
-      teamRank: tm?.rank ?? null, teamScore: tm?.score ?? null, teamCount: f.teams.length,
-      myRank: mine?.rank ?? null, myScore: mine?.score ?? null, playerCount: f.players.length,
-      mvp: f.players.filter((e) => e.rank === 1).map((e) => e.name),
-    };
+    // Phones hold each result until the big screen has revealed it, so nobody's phone spoils the show.
+    const now = Date.now();
+    const wait = now < (S.reveal?.teams ?? 0) ? 'teams' : !(S.reveal?.mvp && now >= S.reveal.mvp) ? 'mvp' : null;
+    v.final = { rounds: f.rounds, wait, teamCount: f.teams.length, playerCount: f.players.length };
+    if (wait !== 'teams') Object.assign(v.final, { teamRank: tm?.rank ?? null, teamScore: tm?.score ?? null });
+    if (!wait) Object.assign(v.final, { myRank: mine?.rank ?? null, myScore: mine?.score ?? null, mvp: f.players.filter((e) => e.rank === 1).map((e) => e.name) });
   }
   if (team && RANKED.includes(S.phase) && R.results[team.id]) {
     const rk = rankings();
@@ -464,10 +471,19 @@ function registerHost(socket) {
     if (AFTER_SUBMIT.includes(S.phase)) toLobby();
     else if (S.phase !== 'lobby') return ERR.phase;
     S.phase = 'final';
+    S.reveal = { teams: Date.now() + REVEAL_MS.teams, mvp: null };
+    setTimeout(broadcast, REVEAL_MS.teams);
+  }));
+  socket.on('mvp', handler(() => {
+    if (S.phase !== 'final') return ERR.phase;
+    if (S.reveal?.mvp) return;
+    S.reveal = { teams: 0, ...S.reveal, mvp: Date.now() + REVEAL_MS.mvp };
+    setTimeout(broadcast, REVEAL_MS.mvp);
   }));
   socket.on('resume', handler(() => {
     if (S.phase !== 'final') return ERR.phase;
     S.phase = 'lobby';
+    S.reveal = null;
   }));
   socket.on('reset', handler(async () => {
     clearTimeout(timer);

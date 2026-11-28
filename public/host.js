@@ -17,6 +17,7 @@ const emit = (ev, arg) => socket.emit(ev, arg, (r) => { if (!r?.ok) alert(r?.err
 
 function render() {
   const s = state;
+  if (s.phase !== 'final') ui.final = null; // so the end-of-game show plays again next time
   const view = { lobby, individual: playing, team: playing, submitted, reveal, ranking, standings, final }[s.phase];
   app.replaceChildren(h('div', { class: `host-wrap phase-${s.phase}` },
     h('header', { class: 'host-bar' },
@@ -209,7 +210,7 @@ function board(total, first) {
         const p = Math.min(1, (now - t0) / 1200);
         score.replaceChildren(scoreText(Math.round(e.prevScore + (e.score - e.prevScore) * p)));
         if (p < 1) requestAnimationFrame(step);
-        else { rank.textContent = medalText(e.rank); li.classList.add('moved'); }
+        else { rank.textContent = medalText(e.rank); li.classList.remove('climb'); li.classList.add('moved'); } // drop the lifted shadow once it lands
       };
       requestAnimationFrame(step);
     }, 1400);
@@ -218,34 +219,102 @@ function board(total, first) {
   return [list, more > 0 ? h('p', { class: 'more-teams' }, inline(`외 ${more}팀`, `ほか ${more}チーム`)) : null];
 }
 
+// End of game, two screens: team podium -> (다음) -> MVP announcement. Each screen is built once and
+// animated by timers that only add classes, so a state update mid-show neither restarts nor breaks it.
 function final() {
   const f = state.final;
-  const animate = ui.finalShown !== f.rounds; // play once; later state updates show it settled
-  ui.finalShown = f.rounds;
-  // Reveal from last place up, like a podium countdown.
-  const rows = (list) => list.map((e, i) => h('li', {
-    class: `rank-row${animate ? ' reveal-in' : ''}`, style: `animation-delay:${(list.length - 1 - i) * 0.3}s`,
-  }, medal(e.rank), h('strong', null, e.name, e.team ? h('small', { class: 'muted' }, ` ${e.team}`) : null),
-  h('span', { class: 'score' }, t(`${e.score}점`, `${e.score}点`))));
-  const mvp = f.players.filter((e) => e.rank === 1);
-  const last = Math.max(f.teams.length, f.players.length) * 0.3 + 0.4;
-  return h('main', { class: 'final' },
-    h('h1', { class: 'center-text' }, '🏁 ', t('최종 결과', '最終結果'), h('small', { class: 'muted' }, t(` ${f.rounds}문제 누적`, ` ${f.rounds}問の累計`))),
-    h('div', { class: 'final-grid' },
-      h('section', null,
-        section('팀 순위', 'チーム順位'),
-        h('ol', { class: 'rank-rows' }, rows(f.teams))),
-      h('section', null,
-        h('div', { class: 'section' }, h('span', { class: 'section-pill' }, inline('개인 랭킹', '個人ランキング')), h('span', { class: 'chip' }, `👤 ${f.playerCount}`)),
-        mvp.length ? h('div', { class: `mvp${animate ? ' reveal-in' : ''}`, style: `animation-delay:${last}s` },
-          h('span', { class: 'crown' }, '👑'), h('span', null, 'MVP'),
-          h('strong', null, mvp.map((e) => e.name).join(', ')),
-          h('span', { class: 'score' }, t(`${mvp[0].score}점`, `${mvp[0].score}点`))) : null,
-        f.players.length
-          ? h('ol', { class: 'rank-rows compact' }, rows(f.players))
-          : h('p', { class: 'muted' }, t('개인 기록이 없어요', '個人の記録はありません')))),
-    h('div', { class: 'row actions' }, h('button', { onclick: () => emit('resume') }, t('← 게임 계속하기', '← ゲームを続ける'))),
-  );
+  const key = `${f.rounds}:${f.step}`;
+  if (ui.final?.key !== key) ui.final = { key, el: f.step === 'mvp' ? mvpShow(f) : podium(f) };
+  return ui.final.el;
+}
+
+const later = (ms, fn) => setTimeout(fn, ms);
+const resumeButton = () => h('button', { onclick: () => emit('resume') }, t('← 게임 계속하기', '← ゲームを続ける'));
+const pts = (n) => t(`${n}점`, `${n}点`);
+
+// Kahoot-style podium: runners-up, then 3rd and 2nd pop up from below; the screen dims, spotlights swing in
+// from both sides and 1st rises with confetti; a few seconds later the lights come back up.
+// Timing matches REVEAL_MS.teams in server.js (phones show team ranks once 1st is up).
+function podium(f) {
+  const slot = (e, place) => e && h('div', { class: `podium-col p${place}` },
+    h('div', { class: 'podium-name' }, e.name),
+    h('div', { class: 'podium-block' },
+      h('span', { class: `medal-disc m${Math.min(e.rank, 4)}` }, `${e.rank}`),
+      h('div', { class: 'podium-score' }, pts(e.score))));
+  const [first, second, third, ...rest] = f.teams;
+  const cols = { 1: slot(first, 1), 2: slot(second, 2), 3: slot(third, 3) };
+  const runners = rest.length ? h('div', { class: 'runners' }, h('span', { class: 'runners-title' }, 'RUNNERS-UP'),
+    rest.map((e) => h('span', { class: 'runner' }, h('b', null, `${e.rank}`), h('strong', null, e.name), h('span', { class: 'score' }, pts(e.score))))) : null;
+  const el = h('main', { class: 'final podium-screen' },
+    h('div', { class: 'fx', 'aria-hidden': 'true' }, h('div', { class: 'beam left' }), h('div', { class: 'beam right' })),
+    h('h1', { class: 'center-text' }, '🏁 ', inline('최종 팀 순위', '最終チーム順位'), h('small', { class: 'muted' }, inline(`${f.rounds}문제 누적`, `${f.rounds}問の累計`))),
+    h('div', { class: 'podium' }, cols[2], cols[1], cols[3]),
+    runners,
+    h('div', { class: 'row actions' }, resumeButton(),
+      h('button', { class: 'primary big', onclick: () => emit('mvp') }, t('다음 ▶ MVP 발표', '次へ ▶ MVP発表'))));
+  later(300, () => runners?.classList.add('up'));
+  later(1000, () => cols[3]?.classList.add('up'));
+  later(2600, () => cols[2]?.classList.add('up'));
+  later(4200, () => el.classList.add('dim'));
+  later(4700, () => el.classList.add('spot'));
+  later(5600, () => { cols[1]?.classList.add('up'); confetti(el); });
+  later(11000, () => el.classList.remove('dim', 'spot'));
+  return el;
+}
+
+// MVP announcement: a court herald pops up with a rolled scroll, calls out, and unrolls it to reveal
+// the MVP (only the MVP is named). Timing matches REVEAL_MS.mvp in server.js.
+function mvpShow(f) {
+  const scroll = h('div', { class: 'scroll' },
+    h('div', { class: 'paper' },
+      h('div', { class: 'decree-head' }, '👑 MVP'),
+      f.mvp.length
+        ? [f.mvp.map((e) => h('div', { class: 'decree-name' }, h('strong', null, e.name), h('small', null, e.team))),
+          h('div', { class: 'decree-score' }, pts(f.mvp[0].score))]
+        : h('p', { class: 'muted' }, t('개인 기록이 없어요', '個人の記録はありません'))),
+    h('span', { class: 'roller l' }), h('span', { class: 'roller r' }));
+  const bubble = h('div', { class: 'bubble' }, t('MVP를 발표하노라~!', 'MVPを発表いたす〜!'));
+  const stage = h('div', { class: 'stage' }, bubble, herald(), scroll);
+  const el = h('main', { class: 'final mvp-screen' }, stage,
+    h('div', { class: 'row actions' }, resumeButton()));
+  later(200, () => stage.classList.add('up'));
+  later(1100, () => bubble.classList.add('up'));
+  later(2200, () => scroll.classList.add('open'));
+  later(3000, () => confetti(el));
+  return el;
+}
+
+// Chibi court official (black winged hat, purple robe) in the kit's colours.
+function herald() {
+  const svg = (tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+  const root = svg('svg', { class: 'herald', viewBox: '0 0 200 200', 'aria-hidden': 'true' });
+  const parts = [
+    ['path', { d: 'M28 200 Q30 138 100 130 Q170 138 172 200 Z', fill: '#6C2BEE' }], // robe
+    ['path', { d: 'M78 134 L100 168 L122 134 Z', fill: '#fff' }], // collar
+    ['circle', { cx: 100, cy: 92, r: 44, fill: '#FFE0C2' }], // face
+    ['ellipse', { cx: 40, cy: 62, rx: 28, ry: 8, fill: '#20113D', transform: 'rotate(-8 40 62)' }], // hat wings
+    ['ellipse', { cx: 160, cy: 62, rx: 28, ry: 8, fill: '#20113D', transform: 'rotate(8 160 62)' }],
+    ['ellipse', { cx: 100, cy: 40, rx: 30, ry: 24, fill: '#20113D' }], // hat crown
+    ['path', { d: 'M56 74 Q58 46 100 46 Q142 46 144 74 Z', fill: '#20113D' }], // hat brim
+    ['rect', { x: 58, y: 68, width: 84, height: 7, rx: 3, fill: '#FFD83D' }], // hat band
+    ['ellipse', { cx: 84, cy: 92, rx: 4.5, ry: 6, fill: '#20113D' }], // eyes
+    ['ellipse', { cx: 116, cy: 92, rx: 4.5, ry: 6, fill: '#20113D' }],
+    ['circle', { cx: 74, cy: 106, r: 7, fill: '#FF4FA0', opacity: 0.35 }], // cheeks
+    ['circle', { cx: 126, cy: 106, r: 7, fill: '#FF4FA0', opacity: 0.35 }],
+    ['ellipse', { cx: 100, cy: 119, rx: 9, ry: 7, fill: '#B0234F' }], // calling-out mouth
+    ['path', { d: 'M93 129 Q100 146 107 129 Z', fill: '#20113D' }], // little beard
+  ];
+  for (const [tag, attrs] of parts) root.append(svg(tag, attrs));
+  return root;
+}
+
+function confetti(into) {
+  const colors = ['#6C2BEE', '#FFD83D', '#23D9EF', '#FF4FA0', '#FFFFFF', '#9B6BFF'];
+  const box = h('div', { class: 'confetti', 'aria-hidden': 'true' });
+  for (let i = 0; i < 150; i++) {
+    box.append(h('i', { style: `--x:${(Math.random() * 100).toFixed(1)}vw;--dx:${((Math.random() - 0.5) * 30).toFixed(1)}vw;--d:${(Math.random() * 0.9).toFixed(2)}s;--t:${(2.6 + Math.random() * 2).toFixed(2)}s;--r:${Math.round(Math.random() * 1080 - 540)}deg;background:${colors[i % colors.length]};${i % 3 ? '' : 'border-radius:50%;'}` }));
+  }
+  into.append(box);
 }
 
 function teamRow(e, wide) {

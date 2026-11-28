@@ -277,8 +277,16 @@ function result() {
 
 function finalScreen() {
   const f = state.final;
-  return h('main', null,
-    bar(state.team?.name ?? state.me.name, phaseLabel('final')),
+  const head = bar(state.team?.name ?? state.me.name, phaseLabel('final'));
+  if (f.wait === 'teams') { // the big screen is still revealing the podium
+    return h('main', null, head,
+      h('section', { class: 'panel center big-msg' },
+        h('span', { class: 'tag' }, 'COMING UP!'),
+        h('div', { class: 'big-emoji' }, '🥁'),
+        t('결과 발표 중!', '結果発表中!'),
+        h('p', { class: 'muted' }, t('큰 화면을 봐 주세요', '大きな画面を見てください'))));
+  }
+  return h('main', null, head,
     h('section', { class: 'panel center big-msg' },
       h('span', { class: 'tag' }, f.myRank === 1 ? 'MVP!' : 'GOOD GAME!'),
       h('div', { class: 'big-emoji' }, f.myRank === 1 ? '👑' : '🏁'),
@@ -287,10 +295,12 @@ function finalScreen() {
         t(`팀 최종 ${f.teamRank}위 · ${f.teamScore}점 (${f.rounds}문제)`, `チーム最終 ${f.teamRank}位 · ${f.teamScore}点(${f.rounds}問)`),
       ]),
     h('div', { class: 'card center-text', style: 'margin-top:0.8em' },
-      f.myRank
-        ? t(`개인 ${f.myRank}위 / ${f.playerCount}명 · ${f.myScore}점`, `個人 ${f.myRank}位 / ${f.playerCount}人 · ${f.myScore}点`)
-        : t('개인 기록이 없어요', '個人の記録はありません'),
+      f.wait === 'mvp' // individual ranks would give the MVP away before the big screen names them
+        ? t('👑 MVP 발표를 기다려 주세요', '👑 MVP発表をお待ちください')
+        : f.myRank
+          ? t(`개인 ${f.myRank}위 / ${f.playerCount}명 · ${f.myScore}점`, `個人 ${f.myRank}位 / ${f.playerCount}人 · ${f.myScore}点`)
+          : t('개인 기록이 없어요', '個人の記録はありません'),
       f.myRank === 1 && h('div', { class: 'mvp-badge' }, t('👑 당신이 MVP!', '👑 あなたがMVP!'))),
-    f.mvp.length > 0 && h('p', { class: 'muted center-text' }, `MVP: ${f.mvp.join(', ')}`),
+    f.mvp?.length > 0 && h('p', { class: 'muted center-text' }, `MVP: ${f.mvp.join(', ')}`),
   );
 }
