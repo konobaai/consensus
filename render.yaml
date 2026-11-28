@@ -4,6 +4,7 @@ services:
     name: consensus
     runtime: node
     plan: free
+    region: singapore # closest to Korea/Japan; pick the same region for the Neon DB
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /
