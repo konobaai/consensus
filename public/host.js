@@ -167,8 +167,7 @@ function ranking() {
 function standings() {
   const r = state.ranking;
   if (ui.board?.round !== state.round.no) ui.board = { round: state.round.no, el: board(r.total, r.rounds === 1) };
-  return h('main', { class: 'ranking' },
-    h('h1', { class: 'center-text' }, bi(state.round.topic.title)),
+  return h('main', { class: 'ranking' }, // no topic title: the standings span every round, and a tie at 5th needs the room
     section(`누적 순위 (${r.rounds}문제)`, `累計順位(${r.rounds}問)`),
     ui.board.el,
     h('div', { class: 'row actions' },
@@ -180,43 +179,43 @@ function standings() {
 
 const medalText = (rank) => (rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `${rank}`);
 const medal = (rank) => h('span', { class: 'medal' }, medalText(rank));
-// More than 5 teams: two compact columns with bare-number scores, so up to 16 teams fit one 1080p screen.
+// This round's ranking with more than 5 teams: two compact columns with bare-number scores, so up to 16 teams fit one 1080p screen.
 const isWide = (list) => list.length > 5;
 const scoreText = (n, wide) => (wide ? `${n}` : t(`${n}점`, `${n}点`));
 
-// Kahoot-style board: rows start at last round's standings, the round's points pop in,
+// Kahoot-style board of the top 5: rows start at last round's standings, the round's points pop in,
 // totals count up while rows slide to their new places, then ▲/▼ shows who moved.
+// Teams entering or leaving the top 5 slide in from / out past the clipped bottom edge; the rest are only counted.
 // After round 1 there are no earlier standings: rows start at 0 with no medal and no ▲/▼.
 function board(total, first) {
-  const wide = isWide(total);
-  const per = wide ? Math.ceil(total.length / 2) : total.length; // rows per column
-  const place = (li, pos) => { li.style.setProperty('--c', Math.floor(pos / per)); li.style.setProperty('--r', pos % per); };
-  const list = h('ol', { class: `board${wide ? ' two-col' : ''}`, style: `--rows:${per}` });
+  const top = total.filter((e) => e.rank <= 5).length; // a tie at 5th can show one or two more
+  const list = h('ol', { class: 'board', style: `--n:${top}` });
   for (const [i, e] of total.entries()) {
+    if (i >= top && e.prevPos >= top) continue; // never on screen
     const rank = medal(first ? '' : e.prevRank);
-    const score = h('span', { class: 'score' }, scoreText(e.prevScore, wide));
+    const score = h('span', { class: 'score' }, scoreText(e.prevScore));
     const moved = first ? 0 : e.prevRank - e.rank;
-    const li = h('li', { class: `rank-row board-row${moved > 0 ? ' climb' : ''}` },
+    const li = h('li', { class: `rank-row board-row${moved > 0 ? ' climb' : ''}`, style: `--i:${Math.min(e.prevPos, top)}` },
       rank, h('strong', null, e.name),
       h('span', { class: 'gain' }, `+${e.score - e.prevScore}`),
       score,
       first ? null : h('span', { class: `move ${moved > 0 ? 'up' : moved < 0 ? 'down' : ''}` }, moved > 0 ? `▲${moved}` : moved < 0 ? `▼${-moved}` : '–'));
-    place(li, e.prevPos);
     list.append(li);
     setTimeout(() => li.classList.add('gained'), 500);
     setTimeout(() => {
-      place(li, i);
+      li.style.setProperty('--i', Math.min(i, top));
       const t0 = performance.now();
       const step = (now) => {
         const p = Math.min(1, (now - t0) / 1200);
-        score.replaceChildren(scoreText(Math.round(e.prevScore + (e.score - e.prevScore) * p), wide));
+        score.replaceChildren(scoreText(Math.round(e.prevScore + (e.score - e.prevScore) * p)));
         if (p < 1) requestAnimationFrame(step);
         else { rank.textContent = medalText(e.rank); li.classList.add('moved'); }
       };
       requestAnimationFrame(step);
     }, 1400);
   }
-  return list;
+  const more = total.length - top;
+  return [list, more > 0 ? h('p', { class: 'more-teams' }, inline(`외 ${more}팀`, `ほか ${more}チーム`)) : null];
 }
 
 function final() {
