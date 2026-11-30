@@ -169,6 +169,7 @@ Every push to `main` redeploys automatically.
   - Server CPU: about 6% of one core in solo time and 10% in team time (each team move goes to all 6–7 teammates); 2–4% for the results steps.
   - Moves were acknowledged in under 4 ms (p95), and updates reached the phones in under 5 ms.
   - The big screen stayed at 120 fps throughout.
+  - Live on Render's free plan (Singapore) with the same 100 bots: a drag's round trip was about 85–90 ms, which is the network. Solo time showed no slowdown at all. In team time, with every member of every team dragging nonstop, 1 drag in 20 took 0.2–0.5 s, the free 0.1 CPU being the limit. Results screens reached all 100 phones within about 10 ms of each other.
   - A drag sends updates only to the phones it changes. The worst case sits close to Render's free 0.1 CPU, while normal play uses a fraction of it. Venue Wi-Fi with 100 phones is more likely to be the bottleneck; phones can use mobile data instead.
 
 ## AI features
