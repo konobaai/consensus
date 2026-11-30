@@ -1,107 +1,157 @@
 # Consensus · 컨센서스 · コンセンサス
 
-한일교류회용 **순위 합의형 컨센서스 게임** 웹앱입니다.
-참가자는 QR로 입장해서 팀을 만들고, 개인 순위(3분) → 팀 토론 순위(5분)를 정한 뒤 정답과 비교해 점수를 받습니다.
-점수는 100점 만점이고 높을수록 좋습니다. 정답과 같은 순서면 100점, 정반대면 0점입니다(`100 × (1 − Σ|답안 순위 − 정답 순위| ÷ 최대 차이)`, 최대 차이는 항목 N개일 때 ⌊N²/2⌋). 순위 차이의 합이 작을수록 점수가 높아서, 원래 규칙과 순위는 같습니다.
+A web app for a **ranking-consensus game**, built for a Korea–Japan exchange meetup. Everything on screen is in Korean and Japanese.
 
-## 화면
+Players join by scanning a QR code and form teams. Each round they rank a list of items on their own (3 min), then agree on one team ranking (5 min). The answers are compared with the correct order and scored.
 
-| 주소 | 누가 | 하는 일 |
+**Scoring:** 100 points per round, higher is better. The exact correct order scores 100 and the exact reverse scores 0:
+
+```
+points = 100 × (1 − Σ|answer rank − correct rank| ÷ max distance)    max distance = ⌊N²/2⌋ for N items
+```
+
+A smaller total rank difference means more points, so rankings come out the same as the original "lowest difference wins" rule.
+
+## Screens
+
+| URL | Who | What it does |
 |---|---|---|
-| `/host?key=관리자키` | 사회자 (큰 화면) | QR 표시, 시작, 시간 연장·지금 종료(조기 종료), 결과 발표 → 이번 문제 랭킹 → 누적 순위(변동 애니메이션) → 다음 문제 또는 게임 종료(팀 시상대 → MVP 발표), 세션 초기화 |
-| `/topics?key=관리자키` | 사회자 | 주제 추가·편집·삭제, AI로 주제 만들기 |
-| QR 주소 (`/?s=세션ID`) | 참가자 (휴대폰) | 닉네임 → 팀 만들기/들어가기(대기실에서 팀 나가기 가능) → 개인 배열 → 팀 배열(🔥 의견이 가장 갈린 항목 표시) → 결과 → 최종 결과 |
+| `/host?key=ADMIN_KEY` | Host (big screen) | Shows the QR code and starts rounds. Timers can be extended (+30s / +1min) or ended early. Then: reveal answers → this round's ranking → cumulative standings → next question or end of game (team podium → MVP announcement). Also resets the session. |
+| `/topics?key=ADMIN_KEY` | Host | Add, edit and delete topics, generate topics with AI, upload the MVP announcement picture |
+| QR link (`/?s=SESSION_ID`) | Players (phones) | Nickname → create or join a team (can leave while in the lobby) → individual ranking → team ranking (with 🔥 most-disputed items) → results → final results |
 
-- **디자인**: `consensus-app-kit`(Light App Kit 1.0)의 `references/light-theme-concept.png`를 따릅니다. 흰 바탕, 보라 섹션 라벨, 연보라 패널과 순위 줄, 노랑·하늘·분홍 막대와 칩(THINK·TALK·ALIGN), 모서리 원 장식. 로고·아이콘과 Fredoka(라틴 문자만 남겨 줄인 파일)는 `public/brand/`에 있습니다. 킷 원본 폴더는 용량 때문에 git에서 제외합니다.
-- **글꼴**: 모든 글자를 둥근 글꼴로 맞춥니다. 영문·숫자는 Fredoka, 한국어는 Jua, 일본어는 M PLUS Rounded 1c(Google Fonts)입니다. 화면에 쓰인 글자 조각만 내려받습니다. Google Fonts가 막히면 기기 기본 글꼴로 보입니다(아이폰은 둥근 Hiragino Maru Gothic).
-- **지금 종료**: 개인·팀 타이머 중 사회자가 누르면 바로 다음 단계로 넘어갑니다(확인창 있음).
-- **팀 나가기**: 대기실에서만 됩니다. 대표자가 나가면 다음 팀원이 대표자가 되고, 아무도 없는 팀은 점수 기록이 없으면 지워집니다. 점수 기록이 있으면 남아서 누적 점수를 유지하고, 사람이 없는 동안의 문제는 0점입니다.
-- **의견이 가장 갈린 항목**: 팀 토론이 시작되면 팀원들의 개인 순위 차이(최고−최저)가 2 이상인 항목을 최대 3개, 누가 몇 위로 했는지와 함께 보여줍니다. 개인 답안이 2명 이상일 때만 나옵니다.
-- **최종 결과**: "게임 종료"를 누르면 두 화면으로 발표합니다.
-  1. **팀 시상대**: 4·5위(RUNNERS-UP)가 먼저 나오고, 3위와 2위가 아래에서 튀어 올라옵니다. 이어서 화면이 어두워지고 양옆에서 스포트라이트가 비추며 1위가 컨페티와 함께 올라옵니다. 몇 초 뒤 조명은 원래대로 돌아옵니다.
-  2. **MVP 발표**("다음 ▶ MVP 발표"): 관리 복장의 캐릭터가 두루마리를 들고 나와 "MVP를 발표하노라~!" 하고 두루마리를 펼칩니다. MVP(개인 1위, 동점이면 모두)의 닉네임과 팀명만 공개합니다.
-     - 캐릭터 그림은 주제 관리 페이지의 "MVP 발표 캐릭터"에서 올립니다(배경이 투명한 PNG 추천). 그림은 서버 DB에만 저장되고 GitHub에는 올라가지 않습니다. 올린 그림이 없으면 기본 캐릭터(그린 왕)가 나옵니다.
-  - 참가자 휴대폰은 큰 화면이 공개한 뒤에만 결과를 보여 줍니다. 팀 순위는 시상대 1위가 올라온 뒤, 개인 순위와 MVP는 두루마리가 펼쳐진 뒤입니다(`server.js`의 `REVEAL_MS`).
-  - 개인 점수는 매 문제 계산하지만 이 전에는 어디에도 표시하지 않습니다. 답하지 않은 문제는 0점입니다.
-  - 실수로 종료했다면 "게임 계속하기"로 점수를 유지한 채 돌아갈 수 있습니다.
-- **결과 흐름**: 결과 발표 → 랭킹 보기(이번 문제 순위, 팀을 누르면 정답 비교) → 다음 ▶ → 누적 순위 → 다음 문제 / 게임 종료.
-- **이번 문제 순위**: 모든 팀을 보여 줍니다. 6팀 이상이면 2열로 바뀌고 점수는 숫자만 나와서, 16팀까지 1080p 한 화면에 들어갑니다.
-- **누적 순위 애니메이션**: 누적 순위 화면에 들어가면 지난 순위에서 시작해 이번 점수가 더해지고 순위가 바뀌는 모습이 재생됩니다("← 이번 문제"로 돌아갔다 다시 오면 다시 재생). 큰 화면에는 5위까지만 나오고(5위 동점이면 함께), 나머지는 "외 N팀"으로만 표시합니다. 5위 안으로 들어오거나 밖으로 밀려나는 팀은 아래에서 올라오거나 아래로 사라집니다. 참가자 휴대폰에는 자기 팀의 누적 순위가 이때 공개됩니다.
+### Game features
 
-## 로컬에서 실행
+- **End early** (지금 종료): during either timer the host can jump straight to the next phase (with a confirm dialog).
+- **Leave team** (팀 나가기): lobby only.
+  - If the leader leaves, the next member becomes leader.
+  - An empty team is deleted if it has no scores yet.
+  - An empty team that already has scores stays and keeps its total; rounds played while it is empty count as 0.
+- **Most-disputed items** (의견이 가장 갈린 항목): when team discussion starts, each team sees up to 3 items where members' individual ranks differ by 2 or more, with who put them where. This appears only when at least 2 members answered.
+- **Results flow:** reveal answers (sources shown faintly at the bottom) → ranking (tap a team to compare its answer with the correct one) → 다음 ▶ → cumulative standings → next question / end game.
+- **This round's ranking** lists every team. With 6 or more teams it switches to two compact columns with bare-number scores, so up to 16 teams fit on one 1080p screen.
+- **Cumulative standings** animate Kahoot-style. Rows start at the previous standings, the round's points are added, and teams slide to their new places.
+  - The big screen shows only the top 5 (all teams tied at 5th included), then "외 N팀 · ほか N チーム" (N more teams).
+  - Teams entering or leaving the top 5 slide in from, or out below, the bottom edge.
+  - Players' phones reveal their own team's cumulative rank at this point.
+- **Individual scores** are calculated every round but shown nowhere until the end of the game. A round a player didn't answer counts as 0.
+
+### End of game
+
+Pressing "게임 종료" (end game) runs two screens:
+
+1. **Team podium:**
+   - Runners-up (4th, 5th) appear first, then 3rd and 2nd pop up from below.
+   - The screen dims and two spotlights swing in from the top corners onto 1st place's spot.
+   - 1st rises with confetti; a round light circle on its column covers the team name, medal and score.
+   - After a few seconds the lights come back up.
+2. **MVP announcement** ("다음 ▶ MVP 발표"):
+   - A character in a royal robe pops up and calls out "MVP를 발표하노라~! / MVPを発表いたす〜!", then a scroll unrolls.
+   - The scroll shows only the MVP (top individual, or everyone tied for top): nickname, with the team name in small text.
+   - **MVP picture:** upload it on the topics page under "MVP 발표 캐릭터". A PNG with a transparent background works best.
+   - The picture is stored only in the server's database and served at `/herald-image`. It is never committed to git, because it may show a real person. Keep local copies in `private/`, which is git-ignored.
+   - With no picture uploaded, a drawn king character is shown instead.
+
+Notes:
+- **Phones never spoil the big screen.** A team's rank appears on phones only after 1st place has risen on the podium. Individual ranks and the MVP appear only after the scroll has unrolled. The timings are `REVEAL_MS` in `server.js` and must match the animations in `public/host.js`.
+- **Ended by mistake?** "게임 계속하기" (continue game) goes back to the lobby with all scores kept.
+
+### Design
+
+- **Style:** follows `references/light-theme-concept.png` from `consensus-app-kit` (Light App Kit 1.0).
+  - White background with purple section labels.
+  - Lavender panels and rank rows.
+  - Yellow / cyan / pink bars and chips (THINK · TALK · ALIGN).
+  - Corner circle decorations.
+- **Assets:** the logo, icons and a Latin-only subset of Fredoka are in `public/brand/`. The kit folder itself is git-ignored because of its size.
+- **Fonts:** every piece of text uses a rounded font.
+  - Latin and digits: Fredoka. Korean: Jua. Japanese: M PLUS Rounded 1c (Google Fonts, which downloads only the characters a page uses).
+  - If Google Fonts is blocked, devices fall back to their own fonts (iPhones use the rounded Hiragino Maru Gothic).
+
+## Run locally
 
 ```bash
 npm install
 npm start
 ```
 
-- 관리자 화면: http://localhost:3000/host?key=dev
-- 같은 와이파이의 휴대폰은 화면의 QR로 들어옵니다. QR에는 노트북의 내부 IP가 들어갑니다.
-- 테스트할 때 시간 줄이기: `INDIVIDUAL_SEC=20 TEAM_SEC=20 npm start`
-- 테스트: `npm test`
-- DB 없이 돌리면 `data/local-db.json`에 저장됩니다.
+- Host screen: http://localhost:3000/host?key=dev (with no `ADMIN_KEY` set, the key is `dev`).
+- Phones on the same Wi-Fi join with the QR code, which contains the laptop's LAN address.
+- Shorter timers for testing: `INDIVIDUAL_SEC=20 TEAM_SEC=20 npm start` (defaults are 180 and 300 seconds).
+- Tests: `npm test`
+- Without `DATABASE_URL`, everything is stored in `data/local-db.json` (git-ignored).
 
-## 무료 배포 (Render + Neon)
+## Free deployment (Render + Neon)
 
-참가자가 각자 다른 네트워크(데이터, 로밍)를 쓰기 때문에 클라우드에 올립니다. 둘 다 무료 플랜입니다.
+Players use different networks (mobile data, roaming), so the app runs in the cloud. Both services are on free plans.
 
-### 1. GitHub에 올리기
+### 1. Push to GitHub
 
-GitHub에서 새 저장소를 만든 뒤 이 폴더에서:
+Create a new repository on GitHub, then in this folder:
 
 ```bash
 git init
 git add .
 git commit -m "Consensus game"
 git branch -M main
-git remote add origin https://github.com/<아이디>/consensus.git
+git remote add origin https://github.com/<your-account>/consensus.git
 git push -u origin main
 ```
 
-### 2. Neon (DB, 무료, 카드 불필요)
+### 2. Neon (database, free, no card needed)
 
-1. https://neon.com 에 가입하고 프로젝트를 만듭니다. 리전은 `Asia Pacific (Singapore)`처럼 가까운 곳으로 고르세요.
-2. **Connect**를 눌러 나오는 `postgresql://...` 연결 문자열을 복사합니다.
-3. 표는 앱이 처음 켜질 때 알아서 만듭니다.
+1. Sign up at https://neon.com and create a project. Pick a nearby region, such as `Asia Pacific (Singapore)`.
+2. Click **Connect** and copy the `postgresql://...` connection string.
+3. The app creates its table on first start.
 
-### 3. Render (서버, 무료)
+### 3. Render (server, free)
 
-1. https://render.com 에 GitHub 계정으로 가입합니다.
-2. **New → Blueprint**에서 이 저장소를 고르면 `render.yaml`대로 서비스가 만들어집니다.
-3. 환경변수를 입력합니다.
-   - `ADMIN_KEY`: 관리자 비밀번호. **영문과 숫자만** 쓰세요(URL에 들어갑니다). 예: `hanil2026host`
-   - `DATABASE_URL`: Neon에서 복사한 연결 문자열
-   - `ANTHROPIC_API_KEY`: 비워 둬도 됩니다(아래 참고)
-4. 배포가 끝나면 `https://consensus-xxxx.onrender.com/host?key=관리자키`로 엽니다.
+1. Sign up at https://render.com with your GitHub account.
+2. **New → Blueprint**, choose this repository. `render.yaml` creates the service (Node 22, Singapore region).
+3. Fill in the environment variables:
+   - `ADMIN_KEY`: the host password. **Letters and numbers only**, because it goes in the URL. Example: `hanil2026host`
+   - `DATABASE_URL`: the Neon connection string
+   - `ANTHROPIC_API_KEY`: optional, can stay empty (see below)
+4. When the deploy finishes, open `https://consensus-xxxx.onrender.com/host?key=ADMIN_KEY`.
 
-### Render 무료 플랜 주의점
+Every push to `main` redeploys automatically.
 
-- 15분 동안 접속이 없으면 잠들고, 깨어나는 데 1분쯤 걸립니다. **행사 5분 전에 관리자 화면을 먼저 열어 두세요.** 게임 중에는 연결이 계속 있어서 잠들지 않습니다.
-- Render가 무료 서버를 가끔 재시작할 수 있습니다. 진행 상태는 Neon에 저장되므로, 재시작되면 폰들이 자동으로 다시 연결되고 그 자리부터 이어집니다.
+**Forgot the admin link?** It is `https://<your-service>.onrender.com/host?key=` followed by your `ADMIN_KEY`. To look up the key: Render dashboard → the consensus service → **Environment** → `ADMIN_KEY`. Changing it there restarts the app and the old link stops working.
 
-## AI 기능
+### Render free plan notes
 
-- **API 키 없음 (기본)**:
-  - **주제 만들기**: 주제 관리에서 "프롬프트 복사" → claude.ai 채팅에 붙여넣기 → 나온 답(JSON)을 붙여넣기 → 검토 후 저장.
-  - **한줄평**: 점수와 "토론 효과(개인 평균 대비)"로 정해진 한·일 문장이 나옵니다.
-- **API 키 있음**: `ANTHROPIC_API_KEY`를 넣으면 주제 생성(웹 검색으로 출처 확인)과 팀별 AI 한줄평을 Claude가 직접 만듭니다. 키는 https://platform.claude.com 에서 크레딧을 충전한 뒤 Settings → API Keys에서 만듭니다. 키는 코드나 GitHub에 절대 넣지 마세요.
-- AI가 만든 주제는 "⚠ 검토 필요"로 저장됩니다. 수치와 출처를 확인한 뒤 "검토 완료"를 체크하세요.
+- **Sleep:** after 15 minutes without visitors the server sleeps, and waking up takes about a minute. **Open the host screen 5 minutes before the event.** During a game the open connections keep it awake.
+- **Restarts:** Render may occasionally restart free servers. Game state is saved in Neon, so phones reconnect automatically and continue where they were.
+- **Capacity:** load-tested with 80 players in 15 teams, all dragging continuously. Server CPU stayed at about 4–7% of one core and moves were acknowledged in 2–3 ms (p95). A drag sends updates only to the phones it changes. That leaves headroom on Render's free 0.1 CPU. Venue Wi-Fi with 80 phones is more likely to be the bottleneck; phones can use mobile data instead.
 
-## 행사 당일 체크리스트
+## AI features
 
-- [ ] 관리자 화면을 행사 5분 전에 열기 (서버 깨우기)
-- [ ] 주제 순서 확인 (주제 관리 목록 순서대로 출제되고, 대기실에서 바꿀 수 있음)
-- [ ] 폰 2~3대로 미리 한 판 리허설
-- [ ] 큰 화면은 브라우저 전체화면(F11 / ⌃⌘F)
-- [ ] 새 그룹으로 다시 할 때는 "세션 초기화"(새 QR 생성)
+- **No API key (default):**
+  - **Topic creation:** on the topics page, "프롬프트 복사" (copy prompt) → paste into a claude.ai chat → paste the reply (JSON) back → review and save.
+  - **One-line comments:** fixed Korean/Japanese sentences picked from the score and the "discussion effect" (team score vs. members' average).
+- **With `ANTHROPIC_API_KEY`:** Claude writes topics directly, checking sources with web search, and writes each team's one-line comment.
+  - Create a key at https://platform.claude.com (add credits, then Settings → API Keys).
+  - Never put the key in code or on GitHub.
+- AI-made topics are saved as "⚠ 검토 필요" (needs review). Check the numbers and sources, then tick "검토 완료" (reviewed).
 
-## 구조
+## Event-day checklist
+
+- [ ] Press "세션 초기화" (reset session) to clear test teams and scores. This makes a new QR code.
+- [ ] Upload the MVP picture on the topics page (from `private/`), if it isn't there yet.
+- [ ] Open the host screen 5 minutes early to wake the server.
+- [ ] Check the topic order: topics are asked in the topics-page order and can be changed in the lobby.
+- [ ] Do one rehearsal round with 2–3 phones.
+- [ ] Put the big screen's browser in full screen (F11 / ⌃⌘F).
+- [ ] For a new group of players, press "세션 초기화" again.
+
+## Structure
 
 ```
-server.js   실시간 서버 (Socket.IO): 세션 상태, 타이머, 화면별 데이터
-game.js     점수·통합 순위·공동 순위·누적 점수·주제 검증 (test/game.test.js)
-db.js       Neon Postgres 또는 로컬 JSON 파일
-ai.js       Claude 호출 (선택)
-public/     index.html(참가자) · host.html(사회자) · topics.html(주제 관리)
-data/seed-topics.json   기본 주제 3개 (출처 포함)
+server.js   realtime server (Socket.IO): session state, timers, per-screen views, staged final reveal, MVP picture
+game.js     scoring, team starting order, disputed items, tied ranks, cumulative totals, topic checks (test/game.test.js)
+db.js       Neon Postgres, or a local JSON file
+ai.js       Claude calls (optional)
+public/     index.html + play.js (players) · host.html + host.js (big screen) · topics.html + topics.js (topic manager)
+data/seed-topics.json   3 starter topics with sources
+private/    local copies of the MVP picture (git-ignored, never committed)
 ```
