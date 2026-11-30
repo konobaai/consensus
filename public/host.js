@@ -185,8 +185,10 @@ function submitted() {
 
 function reveal() {
   const { round, answer } = state;
-  const animate = ui.revealed !== round.no; // play the countdown reveal once, not on every refresh
-  ui.revealed = round.no;
+  const key = `${state.sessionId}:${round.no}`; // round numbers start over after a session reset
+  const animate = ui.revealed !== key; // play the countdown reveal once, not on every refresh
+  ui.revealed = key;
+  if (animate) sound.sfx('dings', answer.items.length, 0.35); // a rising "ding" as each card appears (same 0.35 s apart)
   return h('main', { class: 'reveal' },
     topicBlock(round.topic, true), // short header so all answers fit one screen
     h('ol', {
@@ -210,9 +212,10 @@ function reveal() {
 // Step 1 of the results: this round's team ranking (tap a team for its answer vs the correct one).
 function ranking() {
   const r = state.ranking;
-  if (ui.rankingRound !== state.round.no) { // each new round opens with all teams folded
-    ui.rankingRound = state.round.no;
+  if (ui.rankingRound !== `${state.sessionId}:${state.round.no}`) { // each new round opens with all teams folded, revealed bottom-up
+    ui.rankingRound = `${state.sessionId}:${state.round.no}`;
     ui.open.clear();
+    ui.rankShow = rankShow(r.round);
   }
   ui.board = null; // so entering the standings plays the animation again
   const wide = isWide(r.round);
@@ -220,7 +223,7 @@ function ranking() {
     h('h1', { class: 'center-text' }, bi(state.round.topic.title)),
     section('이번 문제 순위', '今回の順位'),
     h('ul', { class: `rank-rows${wide ? ' two-col' : ''}`, style: wide ? `grid-template-rows: repeat(${Math.ceil(r.round.length / 2)}, auto)` : null },
-      r.round.map((e) => teamRow(e, wide))),
+      r.round.map((e) => teamRow(e, wide, ui.rankShow))),
     // 게임 종료 here too: after the last question the host can skip the cumulative standings, which would show 1st place before the podium
     h('div', { class: 'row actions' }, h('button', { class: 'primary big', onclick: () => emit('standings') }, t('다음 ▶', '次へ ▶')), endButton()),
   );
@@ -414,10 +417,30 @@ function drawnHerald() {
 }
 
 
-function teamRow(e, wide) {
+// This round's ranking appears from the bottom team up: the lower teams fly in quickly over a rising "gauge" sound,
+// then 3rd, 2nd and 1st (tied teams together) each land with a chime, higher each time; 1st gets a special one.
+// Returns when each row appears (ms after t0), so a re-render mid-show keeps every row on its own schedule.
+function rankShow(list) {
+  const at = {}, low = list.filter((e) => e.rank > 3).reverse(); // bottom team first
+  const step = low.length ? Math.min(110, 1300 / low.length) : 0;
+  low.forEach((e, k) => { at[e.id] = 200 + k * step; });
+  if (low.length) later(200, () => sound.sfx('gauge', (low.length * step) / 1000, low.length));
+  let t = 200 + low.length * step + 400;
+  const top = [3, 2, 1].map((rank) => list.filter((e) => e.rank === rank)).filter((g) => g.length);
+  for (const g of top) {
+    for (const e of g) at[e.id] = t;
+    const rank = g[0].rank;
+    later(t, () => sound.sfx(rank === 1 ? 'chime1' : 'chime', rank === 2));
+    t += rank === 2 ? 1000 : 750; // a longer pause before 1st
+  }
+  return { t0: performance.now(), at };
+}
+
+function teamRow(e, wide, show) {
   const open = ui.open.has(e.id);
   const toggle = () => { open ? ui.open.delete(e.id) : ui.open.add(e.id); render(); };
-  return h('li', { class: open ? 'open' : '' },
+  const wait = show ? show.at[e.id] - (performance.now() - show.t0) : 0;
+  return h('li', { class: [open ? 'open' : '', wait > 0 ? `rank-in${e.rank <= 3 ? ' top' : ''}` : ''].join(' ').trim(), style: wait > 0 ? `animation-delay:${Math.round(wait)}ms` : null },
     h('button', { class: 'rank-row', onclick: toggle },
       medal(e.rank), h('strong', null, e.name), h('span', { class: 'score' }, scoreText(e.score, wide)), h('span', { class: 'chev' }, open ? '▲' : '▼')),
     open && h('div', { class: 'detail' },

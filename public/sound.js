@@ -25,11 +25,12 @@ export function setVolume(v) { pref.volume = v; localStorage.setItem('volume', v
 // The background loop for this screen (null = silence). Repeated calls with the same name keep it playing;
 // a new name fades the old loop out and the new one in.
 export function bgm(name) { wanted = TRACKS[name] ? name : null; sync(); }
-// Sound effects play over the music, which drops out while they sound (the score count-up only dips it).
+// Sound effects play over the music, which drops out while they sound (the results-screen sounds only dip it).
+const DIP = new Set(['count', 'dings', 'gauge', 'chime', 'chime1']);
 export function sfx(name, ...args) {
   if (!pref.on || ctx?.state !== 'running') return;
   const t = ctx.currentTime + 0.03;
-  duckUntil(t + SFX[name](t, ...args), name === 'count' ? 0.35 : 0);
+  duckUntil(t + SFX[name](t, ...args), DIP.has(name) ? 0.35 : 0);
 }
 // Keep the music down for a whole sequence of effects (the podium), not just each one.
 export function duck(seconds) { if (pref.on && ctx?.state === 'running') duckUntil(ctx.currentTime + seconds, 0); }
@@ -328,6 +329,12 @@ function blip(o, t, n, vel) { // short bright plink (score counter)
   const g = amp(o, 0.15), end = env(g.gain, t, 0.01, { vel, dec: 0.07 });
   osc('triangle', hz(n), t, end, g); osc('sine', hz(n) * 2, t, end, g);
 }
+function chimeNote(o, t, n, vel, dec = 0.7) { // a small struck bell that rings out ("ding")
+  for (const [r, a, d] of [[1, 1, dec], [2.76, 0.35, dec * 0.4], [5.4, 0.15, dec * 0.2]]) {
+    const g = amp(o, 0.3), end = env(g.gain, t, 0.01, { vel: vel * a, dec: d, ring: true });
+    osc('sine', hz(n) * r, t, end, g);
+  }
+}
 function applause(o, t, dur, vel) { // many hands: short band-passed noise bursts at random moments, swelling then fading
   for (let x = 0; x < dur; x += 0.012 + Math.random() * 0.02) {
     const p = x / dur, a = vel * Math.min(1, p * 4) * (1 - p) ** 0.7;
@@ -457,6 +464,39 @@ const SFX = {
     for (const n of ['C7', 'E7', 'G7']) bell(master, t + dur, m(n), 0.09);
     blip(master, t + dur, m('C7'), 0.12);
     return dur + 0.8;
+  },
+
+  // Answer reveal: one "ding" per item as it appears (gap s apart), climbing the major pentatonic so the last
+  // card, 1st place, always lands on the top note.
+  dings(t, n, gap) {
+    const scale = [0, 2, 4, 7, 9], deg = (d) => m('C5') + 12 * Math.floor(d / 5) + scale[d % 5];
+    for (let k = 0; k < n; k++) chimeNote(master, t + k * gap, deg(Math.max(0, 11 - n + k)), 0.13, k === n - 1 ? 1.4 : 0.6);
+    return n * gap + 0.8;
+  },
+  // This round's ranking: a "charging gauge" sweeping low to high while the lower teams fly in,
+  // with a tick for each row as it lands.
+  gauge(t, dur, rows) {
+    const lp = filter('lowpass', 500, 4), g = amp(master, 0.15); lp.connect(g);
+    lp.frequency.setValueAtTime(500, t); lp.frequency.exponentialRampToValueAtTime(5000, t + dur);
+    const end = env(g.gain, t, dur, { vel: 0.06, a: 0.08, dec: 1, sus: 1, rel: 0.1 });
+    for (const dt of [-9, 9]) osc('sawtooth', hz(m('C3')), t, end, lp, dt).frequency.exponentialRampToValueAtTime(hz(m('C6')), t + dur);
+    for (let k = 0; k < rows; k++) blip(master, t + (k * dur) / rows, m('C5') + Math.round((k / Math.max(1, rows - 1)) * 19), 0.04);
+    return dur + 0.2;
+  },
+  // 3rd and 2nd place: "ti-ri-ring", 2nd pitched higher than 3rd.
+  chime(t, second) {
+    const base = second ? m('C6') : m('G5');
+    [0, 4, 7].forEach((iv, k) => chimeNote(master, t + k * 0.07, base + iv, 0.13, k === 2 ? 1.3 : 0.35));
+    return 1.5;
+  },
+  // 1st place: a longer "ti-ri-ri-ri-ring" run up to a bright, shimmering chord.
+  chime1(t) {
+    const scale = [0, 2, 4, 7, 9];
+    for (let k = 0; k < 10; k++) chimeNote(master, t + k * 0.045, m('C6') + 12 * Math.floor(k / 5) + scale[k % 5], 0.1, 0.3);
+    for (const n of ['C7', 'E7', 'G7']) chimeNote(master, t + 0.5, m(n), 0.11, 1.8);
+    const hp = filter('highpass', 6000), g = amp(master, 0.3); hp.connect(g); // soft shimmer under the chord
+    hiss(t + 0.5, env(g.gain, t + 0.5, 0.01, { vel: 0.08, a: 0.05, dec: 1.6, ring: true }), hp);
+    return 2.6;
   },
 
   // 1st place: a royal fanfare (brass climbs C-E-G-C into a held chord, the trumpet rises to a long high C)

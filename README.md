@@ -64,7 +64,10 @@ The MVP screenshot shows the built-in drawn character; at the event it shows the
 - **Music and sound effects** play only on the big screen (phones stay silent). Everything is synthesized in the browser with the Web Audio API (`public/sound.js`), so there are no audio files to host or license.
   - Lobby: ① bright pop. Thinking alone and team talk: ② lo-fi café. When team talk is down to 1 minute: ③ tick-tock, which stays even if the host adds time. From "all teams submitted" through the podium and MVP: ⑤ funky quiz show.
   - Tracks fade out and in when they change. The music drops out while sound effects play.
+  - Answer reveal: a "ding" as each card appears, climbing in pitch up to 1st place.
+  - This round's ranking appears from the bottom team up: the lower teams fly in over a rising "charging gauge", then 3rd and 2nd land with a "ti-ri-ring" each (2nd higher), and 1st with a longer, sparkling "ti-ri-ri-ri-ring".
   - Cumulative standings: a rising "ti-ri-ri-ring" while the totals count up.
+  - These results-screen sounds only dip the music.
   - Browsers only allow audio after a click on the page: the PLAY button on the title screen is that click, so the music starts there. The host's confirm boxes are part of the page (not the browser's own pop-ups, which froze the music).
 
 ### End of game
