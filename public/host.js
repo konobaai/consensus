@@ -50,7 +50,7 @@ setInterval(() => state && sound.bgm(music()), 500); // the 1-minute mark comes 
 function titleScreen() {
   const play = h('button', {
     class: 'play-btn', autofocus: true,
-    onclick: () => { ui.started = true; if (state) render(); else app.replaceChildren(h('main', { class: 'center' }, h('p', null, 'Loading…'))); },
+    onclick: () => { ui.started = true; sessionStorage.setItem('started', '1'); if (state) render(); else app.replaceChildren(h('main', { class: 'center' }, h('p', null, 'Loading…'))); },
   }, h('span', { class: 'play-icon', 'aria-hidden': 'true' }), 'PLAY');
   return h('main', { class: 'title-screen' },
     h('div', { class: 'logo-wrap' },
@@ -64,11 +64,14 @@ function titleScreen() {
 }
 function showTitle() {
   ui.started = false;
+  sessionStorage.removeItem('started');
   sound.bgm(null);
   app.replaceChildren(titleScreen());
   app.querySelector('.play-btn').focus(); // Enter or Space works too
 }
-showTitle();
+// Opening the page shows the title; a refresh after PLAY goes straight back to the current screen (sessionStorage
+// lasts for this tab only). Music then waits for the first click anywhere, as browsers require.
+if (sessionStorage.getItem('started')) ui.started = true; else showTitle();
 
 function render() {
   const s = state;
