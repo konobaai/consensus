@@ -413,11 +413,12 @@ function registerPlayer(socket) {
       const next = G.moveItem(S.round.team[team.id], itemId, to);
       if (!next) return ERR.phase;
       S.round.team[team.id] = next;
+      // Teammates get just the new order, not a rebuilt screen each: in team time with everyone dragging,
+      // rebuilding 6-7 full views per drag was what pushed the free server's CPU to its limit.
+      const members = new Set(membersOf(team.id).map((p) => p.id));
+      for (const s of io.sockets.sockets.values()) if (members.has(s.data.pid)) s.emit('teamOrder', { no: S.round.no, order: next });
     } else return ERR.phase;
-  }, () => { // a drag changes only the mover's screen (individual) or their team's screens (team)
-    const team = teamOf(pid);
-    return new Set(S.phase === 'team' && team ? membersOf(team.id).map((p) => p.id) : [pid]);
-  }));
+  }, () => (S.phase === 'team' ? new Set() : new Set([pid])))); // solo: only the mover's screen changes
 }
 
 // MVP announcement picture: uploaded on the topics page and kept in the database (never in git: it can show a

@@ -21,6 +21,12 @@ socket.on('state', (s) => {
   state = s;
   if (busy()) pending = true; else render();
 });
+// Team time: a teammate's drag arrives as just the new team order (much lighter for the server than a full screen).
+socket.on('teamOrder', ({ no, order }) => {
+  if (state?.phase !== 'team' || state.round?.no !== no) return;
+  state.round.teamOrder = order;
+  if (busy()) pending = true; else render();
+});
 document.addEventListener('focusout', () => setTimeout(flush, 300)); // after a tapped button's click lands
 function flush() { if (pending && !busy()) { pending = null; render(); } }
 
