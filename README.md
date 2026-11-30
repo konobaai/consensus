@@ -19,7 +19,7 @@ A smaller total rank difference means more points, so rankings come out the same
 
 | URL | Who | What it does |
 |---|---|---|
-| `/host?key=ADMIN_KEY` | Host (big screen) | Shows the QR code and starts rounds. Timers can be extended (+30s / +1min) or ended early. Then: reveal answers → this round's ranking → cumulative standings → next question or end of game (team podium → MVP announcement). The game can also end straight from this round's ranking. Also resets the session. |
+| `/host?key=ADMIN_KEY` | Host (big screen) | Opens on a title screen ("Made by Jasper"); PLAY goes to the lobby with the QR code and starts the music, and "← 타이틀" in the lobby goes back. Starts rounds. Timers can be extended (+30s / +1min) or ended early. Then: reveal answers → this round's ranking → cumulative standings → next question or end of game (team podium → MVP announcement). The game can also end straight from this round's ranking. Also resets the session. |
 | `/topics?key=ADMIN_KEY` | Host | Add, edit and delete topics, generate topics with AI, upload the MVP announcement picture |
 | QR link (`/?s=SESSION_ID`) | Players (phones) | Nickname → create or join a team (can leave while in the lobby) → individual ranking → team ranking (with 🔥 most-disputed items) → results → final results |
 
@@ -65,7 +65,7 @@ The MVP screenshot shows the built-in drawn character; at the event it shows the
   - Lobby: ① bright pop. Thinking alone and team talk: ② lo-fi café. When team talk is down to 1 minute: ③ tick-tock, which stays even if the host adds time. From "all teams submitted" through the podium and MVP: ⑤ funky quiz show.
   - Tracks fade out and in when they change. The music drops out while sound effects play.
   - Cumulative standings: a rising "ti-ri-ri-ring" while the totals count up.
-  - Browsers only allow audio after the first click on a page, so the music starts after the host's first click. The host's confirm boxes are part of the page (not the browser's own pop-ups, which froze the music).
+  - Browsers only allow audio after a click on the page: the PLAY button on the title screen is that click, so the music starts there. The host's confirm boxes are part of the page (not the browser's own pop-ups, which froze the music).
 
 ### End of game
 
@@ -185,7 +185,7 @@ Every push to `main` redeploys automatically.
 - [ ] Check the topic order: topics are asked in the topics-page order and can be changed in the lobby.
 - [ ] Do one rehearsal round with 2–3 phones.
 - [ ] Put the big screen's browser in full screen (F11 / ⌃⌘F).
-- [ ] Connect the big screen's laptop to the venue speakers, click once on the host page so the music starts, and set the volume in ⚙.
+- [ ] Connect the big screen's laptop to the venue speakers, press PLAY on the title screen (the music starts there), and set the volume in ⚙.
 - [ ] For a new group of players, press "세션 초기화" again.
 
 ## Structure

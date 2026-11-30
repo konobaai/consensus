@@ -208,3 +208,24 @@ button.rank-row:hover { border-color: var(--edge); background: var(--lavender); 
   .lobby, .play-top { grid-template-columns: 1fr; }
   .lobby-hero { padding-left: 1.2em; flex-wrap: wrap; }
 }
+
+/* title screen (before the QR lobby): logo, tagline, LET'S AGREE!, a big PLAY button, credit */
+.title-screen { position: relative; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2em; gap: 0.2em; }
+.title-screen .logo-wrap { width: min(46vw, 44em); }
+.title-screen .logo-wrap .burst { width: 3.6em; left: -2.4em; top: -2em; }
+.title-screen .tagline-en { font-size: 1.7em; margin: 1.1em 0 0.1em; }
+.title-screen .subtitle { font-size: 1.3em; }
+.title-screen .tag { font-size: 2.3em; margin: 0.55em 0 0.75em; }
+.play-btn {
+  display: inline-flex; align-items: center; gap: 0.55em; min-height: 0; padding: 0.4em 1.5em 0.4em 0.45em; border: 0; border-radius: 999px;
+  background: var(--purple); color: #fff; font: 700 2.2em Fredoka, sans-serif; letter-spacing: 0.08em;
+  box-shadow: 0 0.45em 1.3em rgba(108, 43, 238, 0.35); animation: play-pulse 2.4s ease-in-out infinite;
+}
+.play-btn:hover { background: var(--purple-hover); }
+.play-icon { position: relative; width: 1.5em; height: 1.5em; border-radius: 50%; background: #fff; flex: none; }
+.play-icon::after { content: ''; position: absolute; left: 0.56em; top: 0.4em; border-style: solid; border-width: 0.35em 0 0.35em 0.58em; border-color: transparent transparent transparent var(--purple); }
+@keyframes play-pulse { 50% { transform: scale(1.05); box-shadow: 0 0.6em 1.8em rgba(108, 43, 238, 0.45); } }
+.made-by { position: absolute; left: 0; right: 0; bottom: 1.6em; margin: 0; color: var(--muted); font: 600 1.05em Fredoka, sans-serif; letter-spacing: 0.1em; }
+.made-by b { color: var(--purple); }
+@media (prefers-reduced-motion: reduce) { .play-btn { animation: none; } }
+

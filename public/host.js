@@ -11,7 +11,7 @@ let state = null;
 socket.on('fatal', () => app.replaceChildren(h('main', { class: 'center' },
   h('h1', null, t('관리자 키가 올바르지 않아요', '管理者キーが正しくありません')),
   h('p', { class: 'muted' }, '/host?key=…'))));
-socket.on('state', (s) => { syncClock(s.serverNow); state = s; render(); });
+socket.on('state', (s) => { syncClock(s.serverNow); state = s; if (ui.started) render(); });
 socket.on('disconnect', () => document.body.classList.add('offline'));
 socket.on('connect', () => document.body.classList.remove('offline'));
 
@@ -38,11 +38,37 @@ const confirmThen = (ko, ja, fn) => ask(ko, ja).then((ok) => ok && fn());
 sound.setupSound({ defaultOn: true });
 function music() {
   const s = state;
+  if (!ui.started) return null; // silent on the title screen
   if (s.phase !== 'team') ui.ticking = false;
   else if (remaining(s.round.endsAt) <= 60000) ui.ticking = true;
   return { lobby: 'pop', individual: 'lofi', team: ui.ticking ? 'tick' : 'lofi' }[s.phase] ?? 'funk';
 }
 setInterval(() => state && sound.bgm(music()), 500); // the 1-minute mark comes with no state update
+
+// Title screen when the host page opens, before the QR lobby. PLAY enters the game and starts the music:
+// browsers only allow audio after a click on the page, and this is that click.
+function titleScreen() {
+  const play = h('button', {
+    class: 'play-btn', autofocus: true,
+    onclick: () => { ui.started = true; if (state) render(); else app.replaceChildren(h('main', { class: 'center' }, h('p', null, 'Loading…'))); },
+  }, h('span', { class: 'play-icon', 'aria-hidden': 'true' }), 'PLAY');
+  return h('main', { class: 'title-screen' },
+    h('div', { class: 'logo-wrap' },
+      h('img', { class: 'burst', src: '/brand/burst.svg', alt: '' }),
+      h('img', { class: 'logo', src: '/brand/logo-primary.svg', alt: 'Consensus' })),
+    h('p', { class: 'tagline-en' }, 'THINK. TALK. ALIGN.'),
+    h('p', { class: 'subtitle' }, inline('순위 합의 게임', '順位合意ゲーム')),
+    h('span', { class: 'tag' }, "LET'S AGREE!"),
+    play,
+    h('p', { class: 'made-by' }, 'Made by ', h('b', null, 'Jasper')));
+}
+function showTitle() {
+  ui.started = false;
+  sound.bgm(null);
+  app.replaceChildren(titleScreen());
+  app.querySelector('.play-btn').focus(); // Enter or Space works too
+}
+showTitle();
 
 function render() {
   const s = state;
@@ -55,6 +81,7 @@ function render() {
       s.round ? h('span', { class: 'pill' }, t(`${s.round.no}번 문제`, `第${s.round.no}問`)) : null,
       phaseLabel(s.phase),
       h('span', { class: 'spacer' }),
+      s.phase === 'lobby' && h('button', { class: 'small', onclick: showTitle }, t('← 타이틀', '← タイトル')),
       h('a', { href: `/topics?key=${encodeURIComponent(key)}`, target: '_blank' }, t('주제 관리', 'トピック管理')),
       h('button', {
         class: 'danger small',
