@@ -469,8 +469,8 @@ const SFX = {
   // Answer reveal: one "ding" per item as it appears (gap s apart), climbing the major pentatonic so the last
   // card, 1st place, always lands on the top note.
   dings(t, n, gap) {
-    const scale = [0, 2, 4, 7, 9], deg = (d) => m('C5') + 12 * Math.floor(d / 5) + scale[d % 5];
-    for (let k = 0; k < n; k++) chimeNote(master, t + k * gap, deg(Math.max(0, 11 - n + k)), 0.13, k === n - 1 ? 1.4 : 0.6);
+    const scale = [0, 2, 4, 7, 9], deg = (d) => m('C5') + 12 * Math.floor(d / 5) + scale[((d % 5) + 5) % 5]; // d < 0 goes below C5
+    for (let k = 0; k < n; k++) chimeNote(master, t + k * gap, deg(11 - n + k), 0.13, k === n - 1 ? 1.4 : 0.6);
     return n * gap + 0.8;
   },
   // This round's ranking: a "charging gauge" sweeping low to high while the lower teams fly in,
