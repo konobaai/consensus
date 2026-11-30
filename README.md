@@ -2,7 +2,7 @@
 
 A web app for a **ranking-consensus game**, built for a Korea–Japan exchange meetup. Everything on screen is in Korean and Japanese.
 
-![End of the game on the big screen: team podium with spotlights and confetti](docs/images/host-podium.jpg)
+[![Consensus: THINK. TALK. ALIGN. Watch the 23-second video](docs/images/video-thumbnail.jpg)](docs/brag.mp4)
 
 Players join by scanning a QR code and form teams. Each round they rank a list of items on their own (3 min), then agree on one team ranking (5 min). The answers are compared with the correct order and scored.
 
@@ -59,6 +59,8 @@ The MVP screenshot shows the built-in drawn character; at the event it shows the
 ### End of game
 
 Pressing "게임 종료" (end game) runs two screens:
+
+![Team podium with spotlights and confetti](docs/images/host-podium.jpg)
 
 1. **Team podium:**
    - Runners-up (4th, 5th) appear first, then 3rd and 2nd pop up from below.
@@ -178,5 +180,6 @@ ai.js       Claude calls (optional)
 public/     index.html + play.js (players) · host.html + host.js (big screen) · topics.html + topics.js (topic manager)
 data/seed-topics.json   3 starter topics with sources
 docs/images/            README screenshots and the tech-stack diagram
+docs/brag.mp4           23-second intro video (made-up players, drawn MVP character)
 private/    local copies of the MVP picture (git-ignored, never committed)
 ```
