@@ -77,12 +77,13 @@ function render() {
   const view = { lobby, individual: playing, team: playing, submitted, reveal, ranking, standings, final }[s.phase];
   app.replaceChildren(h('div', { class: `host-wrap phase-${s.phase}` },
     h('header', { class: 'host-bar' },
-      h('img', { class: 'logo-sm', src: '/brand/logo-primary.svg', alt: 'Consensus' }),
+      s.phase === 'lobby' // in the lobby the logo goes back to the title screen
+        ? h('button', { class: 'logo-btn', onclick: showTitle, title: '타이틀 · タイトル' }, h('img', { class: 'logo-sm', src: '/brand/logo-primary.svg', alt: 'Consensus' }))
+        : h('img', { class: 'logo-sm', src: '/brand/logo-primary.svg', alt: 'Consensus' }),
       s.round ? h('span', { class: 'pill' }, t(`${s.round.no}번 문제`, `第${s.round.no}問`)) : null,
       phaseLabel(s.phase),
       h('span', { class: 'spacer' }),
-      s.phase === 'lobby' && h('button', { class: 'small', onclick: showTitle }, t('← 타이틀', '← タイトル')),
-      h('a', { href: `/topics?key=${encodeURIComponent(key)}`, target: '_blank' }, t('주제 관리', 'トピック管理')),
+      h('a', { class: 'link-btn', href: `/topics?key=${encodeURIComponent(key)}`, target: '_blank' }, t('주제 관리', 'トピック管理')),
       h('button', {
         class: 'danger small',
         onclick: () => confirmThen('세션을 초기화할까요? 팀·점수가 모두 지워지고 새 QR이 만들어집니다.', 'セッションをリセットしますか?チームと点数が消え、新しいQRが作られます。', () => emit('reset')),

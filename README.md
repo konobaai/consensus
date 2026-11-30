@@ -19,7 +19,7 @@ A smaller total rank difference means more points, so rankings come out the same
 
 | URL | Who | What it does |
 |---|---|---|
-| `/host?key=ADMIN_KEY` | Host (big screen) | Opens on a title screen ("Made by Jasper"); PLAY goes to the lobby with the QR code and starts the music, and "← 타이틀" in the lobby goes back. Starts rounds. Timers can be extended (+30s / +1min) or ended early. Then: reveal answers → this round's ranking → cumulative standings → next question or end of game (team podium → MVP announcement). The game can also end straight from this round's ranking. Also resets the session. |
+| `/host?key=ADMIN_KEY` | Host (big screen) | Opens on a title screen ("Made by Jasper"); PLAY goes to the lobby with the QR code and starts the music, and the logo in the lobby's top bar goes back. Starts rounds. Timers can be extended (+30s / +1min) or ended early. Then: reveal answers → this round's ranking → cumulative standings → next question or end of game (team podium → MVP announcement). The game can also end straight from this round's ranking. Also resets the session. |
 | `/topics?key=ADMIN_KEY` | Host | Add, edit and delete topics, generate topics with AI, upload the MVP announcement picture |
 | QR link (`/?s=SESSION_ID`) | Players (phones) | Nickname → create or join a team (can leave while in the lobby) → individual ranking → team ranking (with 🔥 most-disputed items) → results → final results |
 

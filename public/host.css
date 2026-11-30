@@ -5,6 +5,13 @@ html:has(body.host)::before { left: auto; right: -62px; top: 34%; } /* keep the 
 .host-wrap > main { flex: 1; padding: 1.2em 2em 1.5em; }
 .host-bar { display: flex; align-items: center; gap: 1em; padding: 0.5em 2em; background: #fff; border-bottom: 2px solid var(--lavender); }
 .host-bar a { font-size: 0.85em; font-weight: 700; }
+.host-bar .link-btn { /* boxed like the bar's buttons */
+  display: inline-flex; align-items: center; font-size: 0.8em; padding: 0.35em 0.8em; border: 2px solid var(--line); border-radius: 16px;
+  background: var(--card); text-decoration: none; transition: background 140ms;
+}
+.host-bar .link-btn:hover { background: var(--lavender); }
+.logo-btn { min-height: 0; padding: 0; border: 0; background: none; border-radius: 10px; transition: transform 140ms; }
+.logo-btn:hover { background: none; transform: scale(1.04); }
 .host-bar .spacer { flex: 1; }
 .logo-sm { height: 2.2em; width: auto; display: block; }
 .pill { background: var(--purple); color: #fff; border-radius: 999px; padding: 0.25em 0.9em; font-weight: 800; }
