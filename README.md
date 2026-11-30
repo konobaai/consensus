@@ -2,6 +2,8 @@
 
 A web app for a **ranking-consensus game**, built for a Korea–Japan exchange meetup. Everything on screen is in Korean and Japanese.
 
+![End of the game on the big screen: team podium with spotlights and confetti](docs/images/host-podium.jpg)
+
 Players join by scanning a QR code and form teams. Each round they rank a list of items on their own (3 min), then agree on one team ranking (5 min). The answers are compared with the correct order and scored.
 
 **Scoring:** 100 points per round, higher is better. The exact correct order scores 100 and the exact reverse scores 0:
@@ -19,6 +21,24 @@ A smaller total rank difference means more points, so rankings come out the same
 | `/host?key=ADMIN_KEY` | Host (big screen) | Shows the QR code and starts rounds. Timers can be extended (+30s / +1min) or ended early. Then: reveal answers → this round's ranking → cumulative standings → next question or end of game (team podium → MVP announcement). Also resets the session. |
 | `/topics?key=ADMIN_KEY` | Host | Add, edit and delete topics, generate topics with AI, upload the MVP announcement picture |
 | QR link (`/?s=SESSION_ID`) | Players (phones) | Nickname → create or join a team (can leave while in the lobby) → individual ranking → team ranking (with 🔥 most-disputed items) → results → final results |
+
+### Screenshots
+
+Demo data: 8 teams of 3, two rounds.
+
+**Players' phones**
+
+![Phone screens: ranking alone, agreeing as a team with the most-disputed items, and the score](docs/images/phones.png)
+
+**Big screen**
+
+| Lobby: scan the QR to join | Answer reveal, with sources |
+|---|---|
+| ![Lobby with the join QR code and teams getting ready](docs/images/host-lobby.png) | ![Correct order with the facts and sources](docs/images/host-reveal.png) |
+| **Cumulative standings: top 5, who moved** | **MVP announcement** |
+| ![Cumulative standings with points gained and rank changes](docs/images/host-standings.png) | ![The herald unrolls a scroll naming the MVP](docs/images/host-mvp.png) |
+
+The MVP screenshot shows the built-in drawn character; at the event it shows the picture uploaded on the topics page.
 
 ### Game features
 
@@ -67,6 +87,10 @@ Notes:
 - **Fonts:** every piece of text uses a rounded font.
   - Latin and digits: Fredoka. Korean: Jua. Japanese: M PLUS Rounded 1c (Google Fonts, which downloads only the characters a page uses).
   - If Google Fonts is blocked, devices fall back to their own fonts (iPhones use the rounded Hiragino Maru Gothic).
+
+## Tech stack
+
+![Tech stack: vanilla JS, SortableJS and Socket.IO on the phones and big screen; Node.js 22, Express 5 and Socket.IO 4 on the server; Neon Postgres; optional Claude API; GitHub and Render for deployment](docs/images/tech-stack.png)
 
 ## Run locally
 
@@ -153,5 +177,6 @@ db.js       Neon Postgres, or a local JSON file
 ai.js       Claude calls (optional)
 public/     index.html + play.js (players) · host.html + host.js (big screen) · topics.html + topics.js (topic manager)
 data/seed-topics.json   3 starter topics with sources
+docs/images/            README screenshots and the tech-stack diagram
 private/    local copies of the MVP picture (git-ignored, never committed)
 ```
