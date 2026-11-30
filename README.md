@@ -58,6 +58,7 @@ The MVP screenshot shows the built-in drawn character; at the event it shows the
 - **Individual scores** are calculated every round but shown nowhere until the end of the game. A round a player didn't answer counts as 0.
 - **Settings (⚙)** on every phone and on the big screen. Changes apply the moment they are made and are saved per device:
   - **Main language** 한국어 / 日本語: which language is shown large, with the other small underneath. Only that device's screen changes, and nothing is sent to the server.
+  - **Show both languages** on/off: off leaves only the main language on screen.
   - **Nickname** (phones): shows the current one and saves a new one. Every screen updates.
   - **Sound** on/off with a volume slider (big screen only).
 - **Music and sound effects** play only on the big screen (phones stay silent). Everything is synthesized in the browser with the Web Audio API (`public/sound.js`), so there are no audio files to host or license.
@@ -80,7 +81,7 @@ Pressing "게임 종료" (end game) runs two screens:
    - After a few seconds the lights come back up.
 2. **MVP announcement** ("다음 ▶ MVP 발표"):
    - A character in a royal robe pops up and calls out "MVP를 발표하노라~! / MVPを発表いたす〜!", then a scroll unrolls.
-   - The sound is in the style of daechwita (Korean royal procession music): the yonggo drum plays alone, and the horns (nabal, nagak, taepyeongso) come in with the jing gong and cymbals as the scroll unrolls.
+   - The sound is in the style of daechwita (Korean royal procession music): the yonggo drum plays alone, and the horns (nabal, nagak, taepyeongso) come in with the jing gong and cymbals as the scroll unrolls. A last jing stroke rings out at the end.
    - The MVP's phone gets confetti too.
    - The scroll shows only the MVP (top individual, or everyone tied for top): nickname, with the team name in small text.
    - **MVP picture:** upload it on the topics page under "MVP 발표 캐릭터". A PNG with a transparent background works best.

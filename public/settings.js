@@ -1,7 +1,7 @@
 // Gear button + floating settings popup: sound on/off and volume (big screen), main language, nickname (players).
 // Every change applies the moment it is made; nothing goes to the server except a new nickname.
 // The popup is attached to <body>, outside #app, so screens re-rendering on each state update never close it.
-import { h, t, inline, mainLang, setMainLang, pair } from './common.js';
+import { h, t, inline, mainLang, setMainLang, showBoth, setShowBoth, pair } from './common.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const icon = (...paths) => {
@@ -54,17 +54,26 @@ function openSettings(gear, { sound, nickname, onLang }) {
     audio = h('section', { class: 'set-block' }, h('div', { class: 'set-row' }, h('div', { class: 'set-label' }, inline('음향', 'サウンド')), sw), volRow);
   }
 
+  const relabel = []; // plain-text labels (placeholders) follow the language settings while the popup is open
+  const changed = () => { relabel.forEach((f) => f()); onLang?.(); };
   // main language: two segments, the chosen one highlighted
   const langBtn = (lang, label) => {
     const b = h('button', { type: 'button', lang, 'aria-pressed': String(mainLang() === lang) }, label);
     b.addEventListener('click', () => {
       setMainLang(lang);
       for (const x of seg.children) x.setAttribute('aria-pressed', String(x === b));
-      onLang?.();
+      changed();
     });
     return b;
   };
   const seg = h('div', { class: 'seg', role: 'group' }, langBtn('ko', '한국어'), langBtn('ja', '日本語'));
+  // show both languages, or only the main one
+  const both = h('button', { class: 'switch', type: 'button', role: 'switch', 'aria-checked': String(showBoth()), 'aria-label': '둘 다 표시 · 両方表示' });
+  both.addEventListener('click', () => {
+    setShowBoth(!showBoth());
+    both.setAttribute('aria-checked', String(showBoth()));
+    changed();
+  });
 
   // nickname: shows the current one; the new one is saved on the server (every screen shows it)
   let nick = null;
@@ -73,7 +82,8 @@ function openSettings(gear, { sound, nickname, onLang }) {
     const now = h('p', { class: 'nick-now' });
     const showNow = (name) => now.replaceChildren(t(`현재 닉네임: ${name}`, `現在のニックネーム: ${name}`));
     showNow(current);
-    const field = h('input', { maxlength: 16, required: true, autocomplete: 'nickname', placeholder: pair('새 닉네임', '新しいニックネーム', ' / ') });
+    const field = h('input', { maxlength: 16, required: true, autocomplete: 'nickname' });
+    relabel.push(() => { field.placeholder = pair('새 닉네임', '新しいニックネーム', ' / '); });
     nick = h('section', { class: 'set-block' },
       h('div', { class: 'set-label' }, inline('닉네임 변경', 'ニックネーム変更')), now,
       h('form', {
@@ -91,8 +101,10 @@ function openSettings(gear, { sound, nickname, onLang }) {
       h('h3', null, inline('설정', '設定')),
       h('button', { class: 'set-close', type: 'button', 'aria-label': '닫기 · 閉じる', onclick: () => close() }, '✕')),
     audio,
-    h('section', { class: 'set-block' }, h('div', { class: 'set-label' }, inline('주 언어', 'メイン言語')), seg),
+    h('section', { class: 'set-block' }, h('div', { class: 'set-label' }, inline('주 언어', 'メイン言語')), seg,
+      h('div', { class: 'set-row' }, h('div', { class: 'set-sub' }, inline('두 언어 모두 표시', '両方の言語を表示')), both)),
     nick);
+  relabel.forEach((f) => f());
   const layer = h('div', { class: 'settings-layer' }, card);
   layer.addEventListener('click', (e) => e.target === layer && close());
   const r = gear.getBoundingClientRect(); // float just under the gear, right edges aligned

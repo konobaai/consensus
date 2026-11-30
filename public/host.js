@@ -36,7 +36,6 @@ const confirmThen = (ko, ja, fn) => ask(ko, ja).then((ok) => ok && fn());
 // ① pop in the lobby, ② lo-fi while thinking, ③ ticking once team time is down to 1 minute (kept even if the
 // time is extended), ⑤ funky quiz show from "all submitted" through the podium and MVP.
 sound.setupSound({ defaultOn: true });
-const HERALD = 'daechwita1'; // chosen on the listening page
 function music() {
   const s = state;
   if (s.phase !== 'team') ui.ticking = false;
@@ -330,7 +329,7 @@ function mvpShow(f) {
   const stage = h('div', { class: 'stage' }, bubble, herald(), scroll);
   const el = h('main', { class: 'final mvp-screen' }, stage,
     h('div', { class: 'row actions' }, resumeButton()));
-  sound.sfx(HERALD); // drums from the start; the horns come in as the scroll opens (2.2 s)
+  sound.sfx('daechwita'); // drums from the start; the horns come in as the scroll opens (2.2 s)
   later(200, () => stage.classList.add('up'));
   later(1100, () => bubble.classList.add('up'));
   later(2200, () => scroll.classList.add('open'));

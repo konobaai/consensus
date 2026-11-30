@@ -18,8 +18,15 @@ export function h(tag, props, ...kids) {
 export const mainLang = () => (document.documentElement.dataset.main === 'ja' ? 'ja' : 'ko');
 export function setMainLang(lang) { localStorage.setItem('main', lang); document.documentElement.dataset.main = lang; }
 document.documentElement.dataset.main = localStorage.getItem('main') === 'ja' ? 'ja' : 'ko';
-// Plain-text pair for confirm(), alert() and <option>, main language first.
-export const pair = (ko, ja, sep = '\n') => (mainLang() === 'ja' ? `${ja}${sep}${ko}` : `${ko}${sep}${ja}`);
+// "Show both" (settings): off leaves only the main language on screen. Also a data attribute style.css reads.
+export const showBoth = () => document.documentElement.dataset.both !== 'off';
+export function setShowBoth(on) { localStorage.setItem('both', on ? 'on' : 'off'); document.documentElement.dataset.both = on ? 'on' : 'off'; }
+document.documentElement.dataset.both = localStorage.getItem('both') === 'off' ? 'off' : 'on';
+// Plain-text pair for confirm(), alert() and <option>, main language first (or alone).
+export const pair = (ko, ja, sep = '\n') => {
+  const [a, b] = mainLang() === 'ja' ? [ja, ko] : [ko, ja];
+  return showBoth() ? `${a}${sep}${b}` : a;
+};
 // Server messages arrive as "한국어 / 日本語".
 export const flip = (msg) => (msg.includes(' / ') ? pair(...msg.split(' / '), ' / ') : msg);
 

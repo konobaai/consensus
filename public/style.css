@@ -77,6 +77,9 @@ body::after { width: 150px; height: 150px; left: -96px; bottom: 11%; background:
 [data-main="ja"] .bi { flex-direction: column-reverse; }
 [data-main="ja"] .bi .ja { font-size: 1em; opacity: 1; }
 [data-main="ja"] .pair { display: inline-flex; flex-direction: row-reverse; gap: 0.3em; }
+/* "show both" off: only the main language (inline pairs also lose the " · " between them) */
+[data-both="off"][data-main="ko"] :is(.bi .ja, .pair > :not([lang="ko"])),
+[data-both="off"][data-main="ja"] :is(.bi .ko, .pair > :not([lang="ja"])) { display: none; }
 button .bi { align-items: center; }
 
 .muted { color: var(--muted); }
@@ -221,6 +224,7 @@ body.play > .gear { position: fixed; top: max(0.55em, env(safe-area-inset-top));
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 0.8em; }
 .set-label { font-family: Fredoka, var(--ko-bold); font-weight: 700; color: var(--ink); }
 .set-label :lang(ja) { font-family: Fredoka, var(--ja); font-weight: 800; }
+.set-sub { color: var(--muted); font-size: 0.95em; }
 .switch { position: relative; width: 3.3em; height: 1.95em; min-height: 0; padding: 0; border: 0; border-radius: 999px; background: #D8CFE8; transition: background 0.2s; }
 .switch::after { content: ''; position: absolute; top: 0.225em; left: 0.225em; width: 1.5em; height: 1.5em; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(32, 17, 61, 0.3); transition: transform 0.2s cubic-bezier(0.3, 1.4, 0.5, 1); }
 .switch[aria-checked="true"] { background: var(--purple); }
