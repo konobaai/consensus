@@ -19,7 +19,7 @@ A smaller total rank difference means more points, so rankings come out the same
 
 | URL | Who | What it does |
 |---|---|---|
-| `/host?key=ADMIN_KEY` | Host (big screen) | Shows the QR code and starts rounds. Timers can be extended (+30s / +1min) or ended early. Then: reveal answers → this round's ranking → cumulative standings → next question or end of game (team podium → MVP announcement). Also resets the session. |
+| `/host?key=ADMIN_KEY` | Host (big screen) | Shows the QR code and starts rounds. Timers can be extended (+30s / +1min) or ended early. Then: reveal answers → this round's ranking → cumulative standings → next question or end of game (team podium → MVP announcement). The game can also end straight from this round's ranking. Also resets the session. |
 | `/topics?key=ADMIN_KEY` | Host | Add, edit and delete topics, generate topics with AI, upload the MVP announcement picture |
 | QR link (`/?s=SESSION_ID`) | Players (phones) | Nickname → create or join a team (can leave while in the lobby) → individual ranking → team ranking (with 🔥 most-disputed items) → results → final results |
 
@@ -39,7 +39,7 @@ Demo data: 8 teams of 3, two rounds.
 | **Cumulative standings: top 5, who moved** | **MVP announcement** |
 | ![Cumulative standings with points gained and rank changes](docs/images/host-standings.png) | ![The herald unrolls a scroll naming the MVP](docs/images/host-mvp.png) |
 
-The MVP screenshot shows the built-in drawn character; at the event it shows the picture uploaded on the topics page.
+The MVP screenshot shows the built-in drawn character; at the event it shows the picture uploaded on the topics page (or the local copy in `private/`, see below).
 
 ### Game features
 
@@ -49,7 +49,7 @@ The MVP screenshot shows the built-in drawn character; at the event it shows the
   - An empty team is deleted if it has no scores yet.
   - An empty team that already has scores stays and keeps its total; rounds played while it is empty count as 0.
 - **Most-disputed items** (의견이 가장 갈린 항목): when team discussion starts, each team sees up to 3 items where members' individual ranks differ by 2 or more, with who put them where. This appears only when at least 2 members answered.
-- **Results flow:** reveal answers (sources shown faintly at the bottom) → ranking (tap a team to compare its answer with the correct one) → 다음 ▶ → cumulative standings → next question / end game.
+- **Results flow:** reveal answers (sources shown faintly at the bottom) → ranking (tap a team to compare its answer with the correct one) → 다음 ▶ → cumulative standings → next question / end game. The ranking screen also has "게임 종료" (see the tip under End of game).
 - **This round's ranking** lists every team. With 6 or more teams it switches to two compact columns with bare-number scores, so up to 16 teams fit on one 1080p screen.
 - **Cumulative standings** animate Kahoot-style. Rows start at the previous standings, the round's points are added, and teams slide to their new places.
   - The big screen shows only the top 5 (all teams tied at 5th included), then "외 N팀 · ほか N チーム" (N more teams).
@@ -86,8 +86,8 @@ Pressing "게임 종료" (end game) runs two screens:
    - The scroll shows only the MVP (top individual, or everyone tied for top): nickname, with the team name in small text.
    - **MVP picture:** upload it on the topics page under "MVP 발표 캐릭터". A PNG with a transparent background works best.
    - The picture is stored only in the server's database and served at `/herald-image`. It is never committed to git, because it may show a real person. Keep local copies in `private/`, which is git-ignored.
-   - With nothing uploaded, a server running on a computer that has `private/herald.webp` (or `.png` / `.jpg`) uses that picture by default.
-   - With no picture uploaded, a drawn king character is shown instead.
+   - With nothing uploaded, a server running on a computer that has `private/herald.webp` (or `.png` / `.jpg`) uses that picture by default. The live server (built from GitHub) has no such file, so upload the picture there once; it stays in the database through redeploys and session resets.
+   - With neither, a drawn king character is shown instead.
 
 Notes:
 - **Phones never spoil the big screen.** A team's rank appears on phones only after 1st place has risen on the podium. Individual ranks and the MVP appear only after the scroll has unrolled. The timings are `REVEAL_MS` in `server.js` and must match the animations in `public/host.js`.
@@ -104,6 +104,7 @@ Notes:
 - **Assets:** the logo, icons and a Latin-only subset of Fredoka are in `public/brand/`. The kit folder itself is git-ignored because of its size.
 - **Fonts:** every piece of text uses a rounded font.
   - Latin and digits: Fredoka. Korean: Jua. Japanese: M PLUS Rounded 1c (Google Fonts, which downloads only the characters a page uses).
+  - Japanese in text with no language tag (nicknames, team names, the topic dropdown) also falls back to M PLUS Rounded.
   - If Google Fonts is blocked, devices fall back to their own fonts (iPhones use the rounded Hiragino Maru Gothic).
 
 ## Tech stack
@@ -179,7 +180,7 @@ Every push to `main` redeploys automatically.
 ## Event-day checklist
 
 - [ ] Press "세션 초기화" (reset session) to clear test teams and scores. This makes a new QR code.
-- [ ] Upload the MVP picture on the topics page (from `private/`), if it isn't there yet.
+- [ ] On the live site, upload the MVP picture on the topics page (`private/herald.png`), if it isn't there yet. A local server uses `private/` by itself.
 - [ ] Open the host screen 5 minutes early to wake the server.
 - [ ] Check the topic order: topics are asked in the topics-page order and can be changed in the lobby.
 - [ ] Do one rehearsal round with 2–3 phones.
@@ -199,5 +200,5 @@ public/     index.html + play.js (players) · host.html + host.js (big screen) �
 data/seed-topics.json   3 starter topics with sources
 docs/images/            README screenshots and the tech-stack diagram
 docs/brag.mp4           23-second intro video (made-up players, drawn MVP character)
-private/    local copies of the MVP picture (git-ignored, never committed)
+private/    the MVP picture (git-ignored, never committed): the default on a computer that has it
 ```
