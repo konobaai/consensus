@@ -90,6 +90,7 @@ Pressing "게임 종료" (end game) runs two screens:
 
 Notes:
 - **Phones never spoil the big screen.** A team's rank appears on phones only after 1st place has risen on the podium. Individual ranks and the MVP appear only after the scroll has unrolled. The timings are `REVEAL_MS` in `server.js` and must match the animations in `public/host.js`.
+- **Keep 1st place a surprise:** after the last question, press "게임 종료" on this round's ranking screen instead of "다음 ▶". The cumulative standings would show who is 1st before the podium.
 - **Ended by mistake?** "게임 계속하기" (continue game) goes back to the lobby with all scores kept.
 
 ### Design

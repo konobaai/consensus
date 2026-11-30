@@ -190,7 +190,8 @@ function ranking() {
     section('이번 문제 순위', '今回の順位'),
     h('ul', { class: `rank-rows${wide ? ' two-col' : ''}`, style: wide ? `grid-template-rows: repeat(${Math.ceil(r.round.length / 2)}, auto)` : null },
       r.round.map((e) => teamRow(e, wide))),
-    h('div', { class: 'row actions' }, h('button', { class: 'primary big', onclick: () => emit('standings') }, t('다음 ▶', '次へ ▶'))),
+    // 게임 종료 here too: after the last question the host can skip the cumulative standings, which would show 1st place before the podium
+    h('div', { class: 'row actions' }, h('button', { class: 'primary big', onclick: () => emit('standings') }, t('다음 ▶', '次へ ▶')), endButton()),
   );
 }
 
