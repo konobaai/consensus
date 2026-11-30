@@ -2,6 +2,7 @@ import express from 'express';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import os from 'node:os';
 import { Server } from 'socket.io';
 import QRCode from 'qrcode';
@@ -420,8 +421,10 @@ function registerPlayer(socket) {
 }
 
 // MVP announcement picture: uploaded on the topics page and kept in the database (never in git: it can show a
-// real person). Served at /herald-image; without one the host draws its own character.
+// real person). Served at /herald-image. Without an upload, a copy in private/ (git-ignored, so only on the
+// computer that has it) is the default; without that either, the host draws its own character.
 let herald = null;
+const LOCAL_HERALD = ['herald.webp', 'herald.png', 'herald.jpg'].map((f) => path(`./private/${f}`)).find((f) => existsSync(f));
 const HERALD = /^data:(image\/(?:png|webp|jpeg));base64,([A-Za-z0-9+/=]+)$/;
 
 function registerHost(socket) {
@@ -530,8 +533,10 @@ app.get('/host', (req, res) => res.sendFile(path('./public/host.html')));
 app.get('/topics', (req, res) => res.sendFile(path('./public/topics.html')));
 app.get('/herald-image', (req, res) => {
   const m = herald && HERALD.exec(herald);
-  if (!m) return res.status(404).end();
-  res.type(m[1]).set('Cache-Control', 'no-cache').send(Buffer.from(m[2], 'base64'));
+  res.set('Cache-Control', 'no-cache');
+  if (m) return res.type(m[1]).send(Buffer.from(m[2], 'base64'));
+  if (LOCAL_HERALD) return res.sendFile(LOCAL_HERALD);
+  res.status(404).end();
 });
 app.use(express.static(path('./public')));
 

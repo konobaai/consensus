@@ -86,6 +86,7 @@ Pressing "게임 종료" (end game) runs two screens:
    - The scroll shows only the MVP (top individual, or everyone tied for top): nickname, with the team name in small text.
    - **MVP picture:** upload it on the topics page under "MVP 발표 캐릭터". A PNG with a transparent background works best.
    - The picture is stored only in the server's database and served at `/herald-image`. It is never committed to git, because it may show a real person. Keep local copies in `private/`, which is git-ignored.
+   - With nothing uploaded, a server running on a computer that has `private/herald.webp` (or `.png` / `.jpg`) uses that picture by default.
    - With no picture uploaded, a drawn king character is shown instead.
 
 Notes:
