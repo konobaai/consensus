@@ -1,4 +1,4 @@
-import { h, bi, t, syncClock, timer, remaining, itemCard, phaseLabel, inline, section, bars, pair } from './common.js';
+import { h, bi, t, syncClock, timer, remaining, itemCard, phaseLabel, inline, section, bars, pair, confetti } from './common.js';
 import * as sound from './sound.js';
 import { gearButton } from './settings.js';
 
@@ -36,7 +36,7 @@ const confirmThen = (ko, ja, fn) => ask(ko, ja).then((ok) => ok && fn());
 // ① pop in the lobby, ② lo-fi while thinking, ③ ticking once team time is down to 1 minute (kept even if the
 // time is extended), ⑤ funky quiz show from "all submitted" through the podium and MVP.
 sound.setupSound({ defaultOn: true });
-const FANFARE = 'fanfare1', HERALD = 'daechwita1'; // chosen on the listening page
+const HERALD = 'daechwita1'; // chosen on the listening page
 function music() {
   const s = state;
   if (s.phase !== 'team') ui.ticking = false;
@@ -293,7 +293,7 @@ function podium(f) {
   later(4200, () => { el.classList.add('dim'); if (cols[1]) sound.sfx('drumroll', 2.4); });
   later(4700, () => { if (cols[1]) aimBeams(el, cols[1], false); el.classList.add('spot'); }); // swing onto 1st's floor spot
   later(6600, () => {
-    if (cols[1]) { el.classList.add('follow'); aimBeams(el, cols[1], true); cols[1].classList.add('up'); sound.sfx(FANFARE); } // rise together
+    if (cols[1]) { el.classList.add('follow'); aimBeams(el, cols[1], true); cols[1].classList.add('up'); sound.sfx('fanfare'); } // rise together
     confetti(el);
   });
   new Image().src = '/herald-image'; // warm the cache for the MVP screen
@@ -382,14 +382,6 @@ function drawnHerald() {
     svg('ellipse', { cx: 102, cy: 52, rx: 16, ry: 7, fill: '#fff', opacity: 0.14 }));
 }
 
-function confetti(into) {
-  const colors = ['#6C2BEE', '#FFD83D', '#23D9EF', '#FF4FA0', '#FFFFFF', '#9B6BFF'];
-  const box = h('div', { class: 'confetti', 'aria-hidden': 'true' });
-  for (let i = 0; i < 100; i++) {
-    box.append(h('i', { style: `--x:${(Math.random() * 100).toFixed(1)}vw;--dx:${((Math.random() - 0.5) * 30).toFixed(1)}vw;--d:${(Math.random() * 0.9).toFixed(2)}s;--t:${(2.6 + Math.random() * 2).toFixed(2)}s;--r:${Math.round(Math.random() * 1080 - 540)}deg;background:${colors[i % colors.length]};${i % 3 ? '' : 'border-radius:50%;'}` }));
-  }
-  into.append(box);
-}
 
 function teamRow(e, wide) {
   const open = ui.open.has(e.id);

@@ -72,3 +72,14 @@ const PHASES = {
   final: ['최종 결과', '最終結果'],
 };
 export const phaseLabel = (phase) => h('span', { class: 'chip' }, inline(...PHASES[phase]));
+
+// Falling confetti over the whole screen (end-of-game shows; the winners' phones). Returns the layer.
+export function confetti(into) {
+  const colors = ['#6C2BEE', '#FFD83D', '#23D9EF', '#FF4FA0', '#FFFFFF', '#9B6BFF'];
+  const box = h('div', { class: 'confetti', 'aria-hidden': 'true' });
+  for (let i = 0; i < 100; i++) {
+    box.append(h('i', { style: `--x:${(Math.random() * 100).toFixed(1)}vw;--dx:${((Math.random() - 0.5) * 30).toFixed(1)}vw;--d:${(Math.random() * 0.9).toFixed(2)}s;--t:${(2.6 + Math.random() * 2).toFixed(2)}s;--r:${Math.round(Math.random() * 1080 - 540)}deg;background:${colors[i % colors.length]};${i % 3 ? '' : 'border-radius:50%;'}` }));
+  }
+  into.append(box);
+  return box;
+}

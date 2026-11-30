@@ -1,4 +1,4 @@
-import { h, bi, t, syncClock, timer, itemCard, phaseLabel, inline, section, bars, pair, flip } from './common.js';
+import { h, bi, t, syncClock, timer, itemCard, phaseLabel, inline, section, bars, pair, flip, confetti } from './common.js';
 import { gearButton } from './settings.js';
 
 const urlSession = new URLSearchParams(location.search).get('s');
@@ -8,7 +8,7 @@ localStorage.setItem('pid', pid);
 
 const socket = io({ auth: { role: 'player', playerId: pid } });
 const app = document.getElementById('app');
-const ui = { joining: null, creating: false, open: new Set(), form: {} };
+const ui = { joining: null, creating: false, open: new Set(), form: {}, party: new Set() };
 let state = null;
 let pending = null;
 let dragging = false;
@@ -54,6 +54,7 @@ document.body.append(gearButton({
 
 function render() {
   const s = state;
+  if (s.final) celebrate(s.final); else ui.party.clear();
   let screen;
   if (urlSession && s.sessionId !== urlSession) screen = ended();
   else if (!s.me) screen = nameScreen();
@@ -282,6 +283,17 @@ function result() {
     r.rounds > 1 && r.total != null && h('div', { class: 'card center-text', style: 'margin-top:0.8em' },
       t(`누적 ${r.totalRank}위 · ${r.total}점 (${r.rounds}문제)`, `累計 ${r.totalRank}位 · ${r.total}点(${r.rounds}問)`)),
   );
+}
+
+// The winners' phones join the big screen's confetti: the 1st-place team once the podium shows them,
+// the MVP once the scroll names them (ties: every tied phone).
+function celebrate(f) {
+  for (const k of [f.wait !== 'teams' && f.teamRank === 1 && 'team', !f.wait && f.myRank === 1 && 'mvp']) {
+    if (!k || ui.party.has(k)) continue;
+    ui.party.add(k);
+    const box = confetti(document.body); // outside #app, so re-renders don't wipe it
+    setTimeout(() => box.remove(), 6000);
+  }
 }
 
 function finalScreen() {

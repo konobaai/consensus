@@ -138,13 +138,6 @@ button.rank-row:hover { border-color: var(--edge); background: var(--lavender); 
 }
 .spot .pool { opacity: 1; }
 .p1 .podium-name, .p1 .medal-disc, .p1 .podium-score { position: relative; z-index: 2; } /* text stays crisp above the light */
-.confetti { position: fixed; inset: 0; z-index: 13; pointer-events: none; overflow: hidden; }
-.confetti i { position: absolute; top: -4vh; left: var(--x); width: 0.55em; height: 0.85em; animation: fall var(--t) cubic-bezier(0.25, 0.6, 0.4, 1) var(--d) both; }
-@keyframes fall {
-  from { transform: translate(0, 0) rotate(0); opacity: 1; }
-  85% { opacity: 1; }
-  to { transform: translate(var(--dx), 108vh) rotate(var(--r)); opacity: 0; }
-}
 
 /* podium: 2nd | 1st | 3rd. Columns pop up from below with an overshoot; 1st sits above the dim layer. */
 /* tall, narrow columns sized to the screen height so the room sees a clear 1st */
@@ -201,7 +194,6 @@ button.rank-row:hover { border-color: var(--edge); background: var(--lavender); 
 .decree-score { font-size: 1.2em; color: var(--purple); }
 @media (prefers-reduced-motion: reduce) {
   .podium-col, .runners, .stage, .bubble, .paper, .roller, .beam, .pool, .fx { transition: none; }
-  .confetti { display: none; }
 }
 .actions > button:not(.primary) { flex: 0 1 auto; }
 .ranking .actions { max-width: 44em; justify-content: center; }

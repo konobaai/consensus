@@ -75,11 +75,13 @@ Pressing "게임 종료" (end game) runs two screens:
 1. **Team podium:**
    - Runners-up (4th, 5th) appear first, then 3rd and 2nd pop up from below, each with a whoosh.
    - The screen dims under a drumroll and two spotlights swing in from the top corners onto 1st place's spot.
-   - 1st rises with confetti and a brass fanfare; a round light circle on its column covers the team name, medal and score.
+   - 1st rises with confetti and a royal brass fanfare that ends in crowd applause and whistles; a round light circle on its column covers the team name, medal and score.
+   - The 1st-place team's phones get confetti too (every tied team's).
    - After a few seconds the lights come back up.
 2. **MVP announcement** ("다음 ▶ MVP 발표"):
    - A character in a royal robe pops up and calls out "MVP를 발표하노라~! / MVPを発表いたす〜!", then a scroll unrolls.
-   - The sound is in the style of daechwita (Korean royal procession music): the drum plays alone, and the horns (nabal, taepyeongso) come in as the scroll unrolls.
+   - The sound is in the style of daechwita (Korean royal procession music): the yonggo drum plays alone, and the horns (nabal, nagak, taepyeongso) come in with the jing gong and cymbals as the scroll unrolls.
+   - The MVP's phone gets confetti too.
    - The scroll shows only the MVP (top individual, or everyone tied for top): nickname, with the team name in small text.
    - **MVP picture:** upload it on the topics page under "MVP 발표 캐릭터". A PNG with a transparent background works best.
    - The picture is stored only in the server's database and served at `/herald-image`. It is never committed to git, because it may show a real person. Keep local copies in `private/`, which is git-ignored.

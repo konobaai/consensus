@@ -47,7 +47,7 @@ function wake() {
 function build(c) {
   ctx = c;
   const comp = c.createDynamicsCompressor();
-  comp.threshold.value = -12; comp.ratio.value = 4;
+  comp.threshold.value = -10; comp.knee.value = 4; comp.ratio.value = 12; comp.attack.value = 0.001; comp.release.value = 0.2; // a limiter: nothing clips at full volume
   comp.connect(c.destination);
   master = c.createGain(); master.connect(comp);
   music = c.createGain(); music.connect(master); // background loops go through here so effects can duck them
@@ -141,13 +141,6 @@ function osc(type, f, t, end, dest, detune = 0) {
   return o;
 }
 function hiss(t, end, dest) { const s = ctx.createBufferSource(); s.buffer = noise; s.connect(dest); s.start(t, Math.random() * 1.5, end - t + 0.05); return s; }
-let pulse25;
-const pulse = () => pulse25 ??= (() => { // 25 % pulse wave, the classic 8-bit lead
-  const re = new Float32Array(48), im = new Float32Array(48);
-  for (let k = 1; k < 48; k++) re[k] = (2 / (k * Math.PI)) * Math.sin(k * Math.PI * 0.25);
-  return ctx.createPeriodicWave(re, im);
-})();
-
 // ---------- instruments: (out, time, midi, length s, velocity) ----------
 function marimba(o, t, n, vel) {
   const g = amp(o, 0.18), end = env(g.gain, t, 0.01, { vel, dec: 0.45 });
@@ -177,16 +170,6 @@ function pad(o, t, n, dur, vel, cut = 1400) {
   const f = filter('lowpass', cut), g = amp(o, 0.3); f.connect(g);
   const end = env(g.gain, t, dur, { vel, a: 0.35, dec: 1, sus: 0.85, rel: 0.7 });
   osc('sawtooth', hz(n), t, end, f, -9); osc('sawtooth', hz(n), t, end, f, 9);
-}
-function lead(o, t, n, dur, vel, wave = 'square', vib = 14) {
-  const f = filter('lowpass', 4200), g = amp(o, 0.15); f.connect(g);
-  const end = env(g.gain, t, dur, { vel, a: 0.008, dec: 0.2, sus: 0.7, rel: 0.05 });
-  const v = osc(wave, hz(n), t, end, f);
-  if (dur > 0.2 && vib) { // vibrato only on held notes
-    const lfo = ctx.createOscillator(), dep = ctx.createGain(); lfo.frequency.value = 5.5;
-    dep.gain.setValueAtTime(0, t); dep.gain.linearRampToValueAtTime(vib, t + 0.25);
-    lfo.connect(dep); dep.connect(v.detune); lfo.start(t); lfo.stop(end);
-  }
 }
 function brass(o, t, n, dur, vel) {
   const f = filter('lowpass', 600, 1.5), g = amp(o, 0.25); f.connect(g);
@@ -340,10 +323,6 @@ function blip(o, t, n, vel) { // short bright plink (score counter)
   const g = amp(o, 0.15), end = env(g.gain, t, 0.01, { vel, dec: 0.07 });
   osc('triangle', hz(n), t, end, g); osc('sine', hz(n) * 2, t, end, g);
 }
-function hit(o, t, notes, dur, vel) { // orchestra hit: brass chord, timpani and cymbal together
-  for (const n of notes) brass(o, t, m(n), dur, vel);
-  timpani(o, t, 65.4, 0.5); crash(o, t, 0.35, 1.2);
-}
 function applause(o, t, dur, vel) { // many hands: short band-passed noise bursts at random moments, swelling then fading
   for (let x = 0; x < dur; x += 0.012 + Math.random() * 0.02) {
     const p = x / dur, a = vel * Math.min(1, p * 4) * (1 - p) ** 0.7;
@@ -356,45 +335,70 @@ function whistle(o, t, vel) { // a cheering whistle sliding up, then down
   const v = osc('sine', 1700, t, end, g);
   v.frequency.exponentialRampToValueAtTime(2900, t + 0.25); v.frequency.exponentialRampToValueAtTime(2300, t + 0.6);
 }
-function gong(o, t, vel, f = 118) { // jing: deep Korean gong with a slow beating hum and a falling pitch
-  for (const [r, a, dec] of [[1, 1, 5], [1.012, 0.7, 5], [1.49, 0.45, 3.5], [2.02, 0.4, 3], [2.62, 0.25, 2.2], [3.3, 0.15, 1.5]]) {
-    const g = amp(o, 0.35), end = env(g.gain, t, 0.01, { vel: vel * a * 0.5, a: 0.02, dec });
-    const v = osc('sine', f * r * 1.02, t, end, g); v.frequency.exponentialRampToValueAtTime(f * r * 0.985, t + 2.5);
+// Daechwita instruments, built heavy at the bottom: the ensemble plays outdoors, so everything gets a long room.
+function gong(o, t, vel, f = 96) { // jing: deep gong that swells, hums (two close partials beat) and sinks in pitch
+  for (const [r, a, dec] of [[1, 1, 6.5], [1.007, 0.8, 6.5], [1.52, 0.45, 4.5], [2.05, 0.4, 3.5], [2.48, 0.28, 2.8], [3.1, 0.18, 2], [4.2, 0.1, 1.2]]) {
+    const g = amp(o, 0.45), end = env(g.gain, t, 0.01, { vel: vel * a * 0.5, a: 0.06, dec });
+    const v = osc('sine', f * r * 1.03, t, end, g); v.frequency.exponentialRampToValueAtTime(f * r * 0.98, t + 3);
   }
-  const lp = filter('lowpass', 500), g = amp(o); lp.connect(g); hiss(t, env(g.gain, t, 0.01, { vel: vel * 0.4, dec: 0.08 }), lp);
+  const g = amp(o), e = env(g.gain, t, 0.01, { vel: vel * 0.5, dec: 0.25 }); // padded mallet thump
+  osc('sine', 70, t, e, g);
+  const lp = filter('lowpass', 600), gn = amp(o); lp.connect(gn); hiss(t, env(gn.gain, t, 0.01, { vel: vel * 0.35, dec: 0.06 }), lp);
 }
-function buk(o, t, vel) { // buk / yonggo: barrel drum
-  const g = amp(o, 0.3), end = env(g.gain, t, 0.01, { vel, dec: 0.45 });
-  osc('sine', 120, t, end, g).frequency.exponentialRampToValueAtTime(62, t + 0.12);
-  const g2 = amp(o), e2 = env(g2.gain, t, 0.01, { vel: vel * 0.3, dec: 0.2 }); osc('sine', 190, t, e2, g2);
-  const lp = filter('lowpass', 900), g3 = amp(o); lp.connect(g3); hiss(t, env(g3.gain, t, 0.01, { vel: vel * 0.5, dec: 0.04 }), lp);
+function buk(o, t, vel) { // yonggo: big barrel drum. Deep boom, a ringing sub, the shell, and the stick's slap
+  const g = amp(o, 0.4), end = env(g.gain, t, 0.01, { vel, dec: 0.9 });
+  osc('sine', 110, t, end, g).frequency.exponentialRampToValueAtTime(52, t + 0.18);
+  const s = amp(o), se = env(s.gain, t, 0.01, { vel: vel * 0.6, a: 0.008, dec: 1.2 });
+  osc('sine', 47, t, se, s);
+  const g2 = amp(o, 0.2), e2 = env(g2.gain, t, 0.01, { vel: vel * 0.35, dec: 0.25 });
+  osc('triangle', 165, t, e2, g2).frequency.exponentialRampToValueAtTime(120, t + 0.2);
+  const lp = filter('lowpass', 1800), g3 = amp(o, 0.2); lp.connect(g3); hiss(t, env(g3.gain, t, 0.01, { vel: vel * 0.55, dec: 0.035 }), lp);
 }
-function nabal(o, t, n, dur, vel) { // nabal (long horn) / nagak (conch): brassy, rising into pitch
-  const f = filter('lowpass', 1100, 1.2), g = amp(o, 0.3); f.connect(g);
-  const end = env(g.gain, t, dur, { vel, a: 0.25, dec: 1, sus: 0.9, rel: 0.4 });
-  for (const dt of [-6, 0, 6]) { const v = osc('sawtooth', hz(n), t, end, f, dt); v.detune.setValueAtTime(dt - 45, t); v.detune.linearRampToValueAtTime(dt, t + 0.35); }
+function bara(o, t, vel) { // jabara: big hand cymbals. A noise crash with a metallic ring
+  crash(o, t, vel, 2.4);
+  for (const f of [3150, 4180, 5330, 6870]) {
+    const bp = filter('bandpass', f, 12), g = amp(o, 0.3); bp.connect(g);
+    const e = env(g.gain, t, 0.01, { vel: vel * 0.5, dec: 1.8 }); osc('square', f, t, e, bp);
+  }
 }
-// Taepyeongso (the shawm of daechwita): one reedy, nasal voice for the whole phrase so slides stay continuous.
-// notes: [start s, note, length s, slide-from note?]
+function nabal(o, t, n, dur, vel) { // nabal: long straight horn on one note. Scoops up into pitch, brightens as it swells
+  const lp = filter('lowpass', 600, 0.8), pk = filter('peaking', 1150, 1.4), g = amp(o, 0.4);
+  pk.gain.value = 6; lp.connect(pk); pk.connect(g);
+  lp.frequency.setValueAtTime(500, t); lp.frequency.linearRampToValueAtTime(2300, t + 0.35); lp.frequency.setTargetAtTime(1600, t + 0.35, 0.4);
+  const end = env(g.gain, t, dur, { vel, a: 0.3, dec: 1, sus: 0.9, rel: 0.5 });
+  for (const [k, dt] of [[1, -8], [1, 0], [1, 8], [0.5, 0]]) { // three players plus the octave below for weight
+    const v = osc(k === 1 ? 'sawtooth' : 'square', hz(n) * k, t, end, lp, dt);
+    v.detune.setValueAtTime(dt - 60, t); v.detune.linearRampToValueAtTime(dt, t + 0.4);
+  }
+}
+function nagak(o, t, n, dur, vel) { // nagak: conch shell trumpet. Hollow, breathy and low
+  const g = amp(o, 0.35), end = env(g.gain, t, dur, { vel, a: 0.35, dec: 1, sus: 0.85, rel: 0.5 });
+  const v = osc('triangle', hz(n), t, end, g); v.detune.setValueAtTime(-40, t); v.detune.linearRampToValueAtTime(0, t + 0.45);
+  osc('sine', hz(n) * 2, t, end, g, 3);
+  const bp = filter('bandpass', hz(n) * 3, 2), bg = amp(o); bp.connect(bg);
+  env(bg.gain, t, dur, { vel: vel * 0.6, a: 0.2, dec: 0.5, sus: 0.5, rel: 0.4 }); hiss(t, end, bp);
+}
+// Taepyeongso (the shawm that carries daechwita's melody): two players a hair apart, nasal formants,
+// one continuous voice per player so the slides and bends stay smooth. notes: [start s, note, length s, slide-from note?]
 function taepyeongso(o, t0, notes, vel) {
   const end = t0 + Math.max(...notes.map(([s, , l]) => s + l)) + 0.3;
   const shaper = ctx.createWaveShaper(), curve = new Float32Array(256);
-  for (let i = 0; i < 256; i++) curve[i] = Math.tanh(((i / 255) * 2 - 1) * 2.5);
+  for (let i = 0; i < 256; i++) curve[i] = Math.tanh(((i / 255) * 2 - 1) * 1.8);
   shaper.curve = curve;
-  const hp = filter('highpass', 550), p1 = filter('peaking', 1350, 2.5), p2 = filter('peaking', 2900, 3), lp = filter('lowpass', 6500);
-  p1.gain.value = 9; p2.gain.value = 7;
-  const g = amp(o, 0.3);
-  shaper.connect(hp); hp.connect(p1); p1.connect(p2); p2.connect(lp); lp.connect(g);
-  const first = m(notes[0][1]);
-  const a = osc('sawtooth', hz(first), t0, end, shaper), b = osc('square', hz(first), t0, end, shaper, 6);
-  const lfo = ctx.createOscillator(), dep = ctx.createGain(); lfo.frequency.value = 6.3; dep.gain.value = 28;
-  lfo.connect(dep); dep.connect(a.detune); dep.connect(b.detune); lfo.start(t0); lfo.stop(end);
+  const hp = filter('highpass', 300), f1 = filter('peaking', 1100, 1.5), f2 = filter('peaking', 2400, 2), f3 = filter('peaking', 3600, 3), lp = filter('lowpass', 7000);
+  f1.gain.value = 8; f2.gain.value = 6; f3.gain.value = 4;
+  const g = amp(o, 0.4);
+  shaper.connect(hp); hp.connect(f1); f1.connect(f2); f2.connect(f3); f3.connect(lp); lp.connect(g);
+  const first = m(notes[0][1]), voices = [];
+  for (const [dt, lag] of [[-9, 0], [10, 0.014]]) voices.push([osc('sawtooth', hz(first), t0, end, shaper, dt), lag], [osc('square', hz(first), t0, end, shaper, dt + 4), lag]);
+  const lfo = ctx.createOscillator(), dep = ctx.createGain(); lfo.frequency.value = 6; dep.gain.value = 24;
+  lfo.connect(dep); for (const [v] of voices) dep.connect(v.detune); lfo.start(t0); lfo.stop(end);
   g.gain.setValueAtTime(0, t0);
   for (const [s, note, l, fromNote] of notes) {
     const t = t0 + s, n = m(note), from = fromNote && m(fromNote);
-    for (const v of [a, b]) {
-      v.frequency.setValueAtTime(hz(from || n), t);
-      v.frequency.exponentialRampToValueAtTime(hz(n), t + (from ? (from > n ? 0.25 : 0.16) : 0.02));
+    for (const [v, lag] of voices) {
+      v.frequency.setValueAtTime(hz(from || n), t + lag);
+      v.frequency.exponentialRampToValueAtTime(hz(n), t + lag + (from ? (from > n ? 0.25 : 0.16) : 0.02));
     }
     g.gain.setTargetAtTime(vel * 0.55, t, 0.004); // tongued attack
     g.gain.setTargetAtTime(vel, t + 0.02, 0.02);
@@ -403,6 +407,7 @@ function taepyeongso(o, t0, notes, vel) {
   g.gain.setTargetAtTime(0, end - 0.3, 0.08);
 }
 
+const stage = (level) => { const g = ctx.createGain(); g.gain.value = level; g.connect(master); return g; };
 const OPEN = 2.2; // the MVP scroll unrolls 2.2 s into the MVP screen (mvpShow in host.js): the horns start there
 
 const SFX = {
@@ -440,92 +445,66 @@ const SFX = {
     return dur + 0.8;
   },
 
-  // ----- 1st place fanfares (pick one) -----
-  // A: brass "ta-ta-ta-taa ta-TAAA" in C major, timpani, cymbals, glockenspiel sparkle.
-  fanfare1(t) {
-    crash(master, t, 0.5, 2); kick(master, t, 0.9, 40);
-    const line = [[0, 'G4', 0.1], [0.13, 'G4', 0.1], [0.26, 'G4', 0.1], [0.39, 'C5', 0.5], [0.97, 'G4', 0.16]];
-    for (const [s, n, l] of line) { brass(master, t + s, m(n), l, 0.09); brass(master, t + s, m(n) - 12, l, 0.06); }
-    for (const n of ['E4', 'G4']) brass(master, t + 0.39, m(n), 0.5, 0.05);
-    for (const n of ['C4', 'E4', 'G4', 'C5', 'E5', 'G5']) brass(master, t + 1.18, m(n), 1.5, 0.07);
-    for (const [s, f] of [[0.39, 65.4], [0.97, 49], [1.18, 65.4]]) timpani(master, t + s, f, 0.5);
-    crash(master, t + 1.18, 0.45, 2.2); snare(master, t + 1.18, 0.4);
-    ['C6', 'E6', 'G6', 'C7', 'E7'].forEach((n, k) => bell(master, t + 1.2 + k * 0.07, m(n), 0.12));
-    return 3.3;
-  },
-  // B: royal. Brass climbs C-E-G-C into a held chord while the trumpet line rises to a long high C.
-  fanfare2(t) {
-    crash(master, t, 0.45, 1.8); timpani(master, t, 65.4, 0.6);
-    ['C4', 'E4', 'G4', 'C5'].forEach((n, k) => brass(master, t + k * 0.08, m(n), 0.42 - k * 0.08, 0.07));
-    for (const n of ['C3', 'G3', 'C4', 'E4', 'G4']) brass(master, t + 0.5, m(n), 2.3, 0.05);
-    for (const [s, n, l] of [[0.5, 'C5', 0.22], [0.74, 'E5', 0.22], [0.98, 'G5', 0.3], [1.3, 'E5', 0.16], [1.48, 'G5', 0.16], [1.66, 'C6', 1.2]]) brass(master, t + s, m(n), l, 0.09);
-    timpani(master, t + 0.5, 49, 0.5); timpani(master, t + 0.98, 65.4, 0.5); timpani(master, t + 1.66, 65.4, 0.7);
-    crash(master, t + 1.66, 0.45, 2.2);
-    ['G6', 'C7', 'E7', 'G7'].forEach((n, k) => bell(master, t + 1.7 + k * 0.08, m(n), 0.1));
-    return 3.6;
-  },
-  // C: game show. "Ba-ba BAAAM!" orchestra hits, then a crowd cheering with whistles.
-  fanfare3(t) {
-    hit(master, t, ['G3', 'D4', 'G4', 'B4', 'D5'], 0.14, 0.06);
-    hit(master, t + 0.2, ['G3', 'D4', 'G4', 'B4', 'D5'], 0.14, 0.06);
-    hit(master, t + 0.44, ['C3', 'G3', 'C4', 'E4', 'G4', 'C5', 'E5'], 1.3, 0.06);
-    applause(master, t + 0.5, 3.4, 0.5);
-    whistle(master, t + 0.9, 0.06); whistle(master, t + 1.7, 0.05);
-    return 4;
-  },
-  // D: 8-bit victory jingle: a quick pulse-wave arpeggio up to a held high C and a sparkling trill.
-  fanfare4(t) {
-    ['C5', 'E5', 'G5', 'C6'].forEach((n, k) => lead(master, t + k * 0.07, m(n), 0.06, 0.08, pulse(), 0));
-    lead(master, t + 0.35, m('B5'), 0.1, 0.08, pulse(), 0);
-    lead(master, t + 0.48, m('C6'), 0.7, 0.09, pulse(), 16);
-    for (const n of ['E5', 'G5']) lead(master, t + 0.48, m(n), 0.7, 0.04, 'square', 0);
-    for (const [s, n, l] of [[0, 'C3', 0.3], [0.35, 'G2', 0.12], [0.48, 'C3', 0.7]]) sub(master, t + s, m(n), l, 0.35);
-    const hp = filter('highpass', 1500), g = amp(master); hp.connect(g); hiss(t + 0.48, env(g.gain, t + 0.48, 0.01, { vel: 0.25, dec: 0.5 }), hp);
-    for (let k = 0; k < 8; k++) lead(master, t + 1.25 + k * 0.05, m(k % 2 ? 'E7' : 'C7'), 0.04, 0.03, 'square', 0);
-    return 2;
+  // 1st place: a royal fanfare (brass climbs C-E-G-C into a held chord, the trumpet rises to a long high C)
+  // and the crowd cheers with whistles as it lands.
+  fanfare(t) {
+    const out = stage(1.4);
+    crash(out, t, 0.45, 1.8); timpani(out, t, 65.4, 0.6);
+    ['C4', 'E4', 'G4', 'C5'].forEach((n, k) => brass(out, t + k * 0.08, m(n), 0.42 - k * 0.08, 0.07));
+    for (const n of ['C3', 'G3', 'C4', 'E4', 'G4']) brass(out, t + 0.5, m(n), 2.3, 0.05);
+    for (const [s, n, l] of [[0.5, 'C5', 0.22], [0.74, 'E5', 0.22], [0.98, 'G5', 0.3], [1.3, 'E5', 0.16], [1.48, 'G5', 0.16], [1.66, 'C6', 1.2]]) brass(out, t + s, m(n), l, 0.09);
+    timpani(out, t + 0.5, 49, 0.5); timpani(out, t + 0.98, 65.4, 0.5); timpani(out, t + 1.66, 65.4, 0.7);
+    crash(out, t + 1.66, 0.45, 2.2);
+    ['G6', 'C7', 'E7', 'G7'].forEach((n, k) => bell(out, t + 1.7 + k * 0.08, m(n), 0.1));
+    applause(out, t + 1.5, 3.6, 0.45);
+    whistle(out, t + 1.9, 0.06); whistle(out, t + 2.8, 0.05);
+    return 5.2;
   },
 
   // ----- MVP herald, daechwita style (pick one): drums alone until the scroll opens, then the horns -----
-  // A: classic. Buk drum alone, then nabal and nagak horns, jing gong and cymbals as the scroll opens;
+  // A: classic. Yonggo drum alone, then nabal and nagak horns, jing gong and jabara cymbals as the scroll opens;
   //    the taepyeongso melody follows over a steady drum.
   daechwita1(t) {
-    for (const [s, v] of [[0.2, 0.8], [0.8, 0.6], [1.4, 0.7], [1.75, 0.6], [2.0, 0.75]]) buk(master, t + s, v);
-    const o = t + OPEN;
-    gong(master, o, 0.8); crash(master, o, 0.35, 2.2); buk(master, o, 1);
-    nabal(master, o, m('Bb3'), 2.4, 0.12); nabal(master, o + 0.05, m('F3'), 2.4, 0.07);
-    for (let x = 0.6; x < 3.6; x += 0.6) buk(master, o + x, 0.55);
-    taepyeongso(master, o + 0.35, [
-      [0, 'Bb5', 0.9, 'Ab5'], [0.9, 'C6', 0.15], [1.05, 'Bb5', 0.15], [1.2, 'Ab5', 0.2],
-      [1.4, 'Bb5', 0.7], [2.1, 'Ab5', 0.18], [2.28, 'F5', 0.25], [2.53, 'Eb5', 1.0, 'F5'],
-    ], 0.1);
-    gong(master, o + 3.8, 0.7);
-    return OPEN + 4.6;
-  },
-  // B: the drum speeds up into a roll, and a high taepyeongso cry bursts out as the scroll opens.
-  daechwita2(t) {
-    for (let x = 0.2, gap = 0.5; x < OPEN - 0.04; x += gap, gap = Math.max(0.07, gap * 0.8)) buk(master, t + x, 0.45 + 0.5 * (x / OPEN));
-    const o = t + OPEN;
-    gong(master, o, 0.9); crash(master, o, 0.45, 2.4); buk(master, o, 1);
-    taepyeongso(master, o, [
-      [0, 'C6', 1.2, 'Bb5'], [1.2, 'Eb6', 0.2], [1.4, 'C6', 0.2], [1.6, 'Bb5', 0.25],
-      [1.85, 'C6', 0.6], [2.45, 'Ab5', 0.2], [2.65, 'Bb5', 1.1, 'C6'],
+    const out = stage(0.75);
+    for (const [s, v] of [[0.2, 0.85], [0.8, 0.65], [1.4, 0.75], [1.75, 0.65], [2.0, 0.8]]) buk(out, t + s, v);
+    const at = t + OPEN;
+    gong(out, at, 0.85); bara(out, at, 0.35); buk(out, at, 1);
+    nabal(out, at, m('Bb3'), 2.4, 0.1); nagak(out, at + 0.05, m('Bb2'), 2.6, 0.16);
+    for (let x = 0.6; x < 3.6; x += 0.6) buk(out, at + x, 0.6);
+    taepyeongso(out, at + 0.35, [
+      [0, 'Bb4', 0.9, 'Ab4'], [0.9, 'C5', 0.15], [1.05, 'Bb4', 0.15], [1.2, 'Ab4', 0.2],
+      [1.4, 'Bb4', 0.7], [2.1, 'Ab4', 0.18], [2.28, 'F4', 0.25], [2.53, 'Eb4', 1.0, 'F4'],
     ], 0.11);
-    nabal(master, o + 0.1, m('Bb3'), 3.4, 0.09);
-    for (const [s, v] of [[0.9, 0.6], [1.5, 0.5], [2.1, 0.7], [2.7, 0.5], [3.3, 0.6]]) buk(master, o + s, v);
-    gong(master, o + 3.8, 0.7); crash(master, o + 3.8, 0.3, 2);
+    gong(out, at + 3.8, 0.75);
     return OPEN + 4.6;
   },
-  // C: jing gong and a marching drum beat, then two long nabal blasts (the second with the gong).
+  // B: the drum speeds up into a roll, and the taepyeongso cries out as the scroll opens.
+  daechwita2(t) {
+    const out = stage(0.75);
+    for (let x = 0.2, gap = 0.5; x < OPEN - 0.04; x += gap, gap = Math.max(0.07, gap * 0.8)) buk(out, t + x, 0.5 + 0.45 * (x / OPEN));
+    const at = t + OPEN;
+    gong(out, at, 0.9); bara(out, at, 0.4); buk(out, at, 1);
+    taepyeongso(out, at, [
+      [0, 'C5', 1.2, 'Bb4'], [1.2, 'Eb5', 0.2], [1.4, 'C5', 0.2], [1.6, 'Bb4', 0.25],
+      [1.85, 'C5', 0.6], [2.45, 'Ab4', 0.2], [2.65, 'Bb4', 1.1, 'C5'],
+    ], 0.12);
+    nabal(out, at + 0.1, m('Bb3'), 3.4, 0.08); nagak(out, at + 0.1, m('Bb2'), 3.4, 0.14);
+    for (const [s, v] of [[0.9, 0.65], [1.5, 0.55], [2.1, 0.75], [2.7, 0.55], [3.3, 0.65]]) buk(out, at + s, v);
+    gong(out, at + 3.8, 0.75); bara(out, at + 3.8, 0.3);
+    return OPEN + 4.6;
+  },
+  // C: jing gong and a marching drum beat, then two long nabal and nagak blasts (the second with the gong).
   daechwita3(t) {
-    gong(master, t + 0.2, 0.7);
-    for (const [s, v] of [[0.6, 0.6], [1.0, 0.6], [1.4, 0.55], [1.6, 0.6], [2.0, 0.8]]) buk(master, t + s, v);
-    const o = t + OPEN;
-    crash(master, o, 0.4, 2.2); buk(master, o, 1);
-    nabal(master, o, m('Bb3'), 1.4, 0.13); nabal(master, o, m('F3'), 1.4, 0.08);
-    taepyeongso(master, o + 0.4, [[0, 'Eb6', 0.5, 'Db6'], [0.5, 'C6', 0.15], [0.65, 'Bb5', 0.5]], 0.08);
-    nabal(master, o + 1.7, m('Bb3'), 1.8, 0.13); nabal(master, o + 1.7, m('F3'), 1.8, 0.08);
-    gong(master, o + 1.7, 0.8);
-    for (const s of [0.6, 1.0, 1.4, 2.3, 2.7, 3.1]) buk(master, o + s, 0.5);
+    const out = stage(0.75);
+    gong(out, t + 0.2, 0.75);
+    for (const [s, v] of [[0.6, 0.65], [1.0, 0.65], [1.4, 0.6], [1.6, 0.65], [2.0, 0.85]]) buk(out, t + s, v);
+    const at = t + OPEN;
+    bara(out, at, 0.4); buk(out, at, 1);
+    nabal(out, at, m('Bb3'), 1.4, 0.11); nagak(out, at, m('Bb2'), 1.5, 0.15);
+    taepyeongso(out, at + 0.4, [[0, 'Eb5', 0.5, 'Db5'], [0.5, 'C5', 0.15], [0.65, 'Bb4', 0.5]], 0.09);
+    nabal(out, at + 1.7, m('Bb3'), 1.8, 0.11); nagak(out, at + 1.7, m('Bb2'), 1.9, 0.15);
+    gong(out, at + 1.7, 0.85);
+    for (const s of [0.6, 1.0, 1.4, 2.3, 2.7, 3.1]) buk(out, at + s, 0.55);
     return OPEN + 4.2;
   },
 };
