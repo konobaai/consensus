@@ -19,7 +19,7 @@ const TIMED = ['individual', 'team'];
 const AFTER_SUBMIT = ['submitted', 'reveal', 'ranking', 'standings'];
 const RANKED = ['ranking', 'standings']; // this round's ranking, then cumulative standings
 // When the host's final animations land (public/host.js podium() and mvpShow()): phones show each result from then.
-const REVEAL_MS = { teams: 6500, mvp: 3200 };
+const REVEAL_MS = { teams: 7500, mvp: 3200 };
 const path = (p) => fileURLToPath(new URL(p, import.meta.url));
 
 // ---------- state ----------

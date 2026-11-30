@@ -13,7 +13,17 @@ export function h(tag, props, ...kids) {
   return el;
 }
 
-// Korean on top, Japanese below.
+// Main language, chosen per device in the settings popup: Korean big with Japanese small (default) or the reverse.
+// Only the data-main attribute changes; style.css reorders and resizes the pairs, so nothing re-renders.
+export const mainLang = () => (document.documentElement.dataset.main === 'ja' ? 'ja' : 'ko');
+export function setMainLang(lang) { localStorage.setItem('main', lang); document.documentElement.dataset.main = lang; }
+document.documentElement.dataset.main = localStorage.getItem('main') === 'ja' ? 'ja' : 'ko';
+// Plain-text pair for confirm(), alert() and <option>, main language first.
+export const pair = (ko, ja, sep = '\n') => (mainLang() === 'ja' ? `${ja}${sep}${ko}` : `${ko}${sep}${ja}`);
+// Server messages arrive as "한국어 / 日本語".
+export const flip = (msg) => (msg.includes(' / ') ? pair(...msg.split(' / '), ' / ') : msg);
+
+// Main language on top, the other below (smaller).
 // lang tags make each line use its own font (Japanese kanji shapes differ from Korean hanja).
 export const bi = (o) => (o ? h('span', { class: 'bi' }, h('span', { class: 'ko', lang: 'ko' }, o.ko), h('span', { class: 'ja', lang: 'ja' }, o.ja)) : null);
 export const t = (ko, ja) => bi({ ko, ja });
@@ -43,8 +53,8 @@ export function itemCard(item, extra) {
       extra));
 }
 
-// One-line "KO · JA" text for chips and section labels.
-export const inline = (ko, ja) => [h('span', { lang: 'ko' }, ko), ' · ', h('span', { lang: 'ja' }, ja)];
+// One-line "KO · JA" text for chips and section labels ("JA · KO" when Japanese is the main language).
+export const inline = (ko, ja) => h('span', { class: 'pair' }, h('span', { lang: 'ko' }, ko), h('span', null, ' · '), h('span', { lang: 'ja' }, ja));
 // Reference-style section heading: purple pill followed by a thin rule.
 export const section = (ko, ja) => h('div', { class: 'section' }, h('span', { class: 'section-pill' }, inline(ko, ja)));
 // The yellow / cyan / pink accent strip from the reference's TEAM RANK card.
@@ -60,4 +70,6 @@ const PHASES = {
   standings: ['누적 순위', '累計順位'],
   final: ['최종 결과', '最終結果'],
 };
+// Background music per phase (names from sound.js); the end-of-game show uses sound effects instead.
+export const PHASE_BGM = { lobby: 'pop', individual: 'tick', team: 'lofi', submitted: 'tick', reveal: 'funk', ranking: 'funk', standings: 'funk' };
 export const phaseLabel = (phase) => h('span', { class: 'chip' }, inline(...PHASES[phase]));

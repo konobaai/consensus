@@ -1,4 +1,6 @@
-import { h, bi, t, syncClock, timer, itemCard, phaseLabel, inline, section, bars } from './common.js';
+import { h, bi, t, syncClock, timer, itemCard, phaseLabel, inline, section, bars, pair, flip, PHASE_BGM } from './common.js';
+import { setupSound, bgm, sfx } from './sound.js';
+import { gearButton } from './settings.js';
 
 const key = new URLSearchParams(location.search).get('key') || '';
 const socket = io({ auth: { role: 'host', key, origin: location.origin } });
@@ -13,11 +15,13 @@ socket.on('state', (s) => { syncClock(s.serverNow); state = s; render(); });
 socket.on('disconnect', () => document.body.classList.add('offline'));
 socket.on('connect', () => document.body.classList.remove('offline'));
 
-const emit = (ev, arg) => socket.emit(ev, arg, (r) => { if (!r?.ok) alert(r?.error || 'error'); });
+const emit = (ev, arg) => socket.emit(ev, arg, (r) => { if (!r?.ok) alert(flip(r?.error || 'error')); });
+setupSound({ defaultOn: true }); // the big screen is the one on the venue speakers; music starts after the first click
 
 function render() {
   const s = state;
   if (s.phase !== 'final') ui.final = null; // so the end-of-game show plays again next time
+  bgm(PHASE_BGM[s.phase]);
   const view = { lobby, individual: playing, team: playing, submitted, reveal, ranking, standings, final }[s.phase];
   app.replaceChildren(h('div', { class: `host-wrap phase-${s.phase}` },
     h('header', { class: 'host-bar' },
@@ -28,8 +32,9 @@ function render() {
       h('a', { href: `/topics?key=${encodeURIComponent(key)}`, target: '_blank' }, t('주제 관리', 'トピック管理')),
       h('button', {
         class: 'danger small',
-        onclick: () => confirm('세션을 초기화할까요? 팀·점수가 모두 지워지고 새 QR이 만들어집니다.\nセッションをリセットしますか?チームと点数が消え、新しいQRが作られます。') && emit('reset'),
+        onclick: () => confirm(pair('세션을 초기화할까요? 팀·점수가 모두 지워지고 새 QR이 만들어집니다.', 'セッションをリセットしますか?チームと点数が消え、新しいQRが作られます。')) && emit('reset'),
       }, t('세션 초기화', 'リセット')),
+      gearButton({ onLang: render }),
     ),
     view(),
   ));
@@ -40,7 +45,7 @@ function lobby() {
   const ready = s.teams.filter((x) => x.ready).length;
   const topic = s.topics.find((x) => x.id === s.selectedTopicId);
   const start = () => {
-    if (topic && !topic.reviewed && !confirm('검토되지 않은 주제예요. 그래도 시작할까요?\n未確認のトピックです。開始しますか?')) return;
+    if (topic && !topic.reviewed && !confirm(pair('검토되지 않은 주제예요. 그래도 시작할까요?', '未確認のトピックです。開始しますか?'))) return;
     emit('start');
   };
   return h('main', { class: 'lobby' },
@@ -65,7 +70,7 @@ function lobby() {
         h('select', { onchange: (e) => emit('selectTopic', { id: e.target.value }) },
           !s.topics.length ? h('option', null, '—') : null,
           s.topics.map((x) => h('option', { value: x.id, selected: x.id === s.selectedTopicId },
-            `${x.reviewed ? '' : '⚠ '}${x.title.ko} / ${x.title.ja} (${x.count})`))),
+            `${x.reviewed ? '' : '⚠ '}${pair(x.title.ko, x.title.ja, ' / ')} (${x.count})`))),
         h('button', { class: 'primary big', disabled: !s.teams.length || !topic, onclick: start }, t('시작', 'スタート')),
         s.nextRoundNo > 1 ? endButton() : null,
       ),
@@ -74,7 +79,7 @@ function lobby() {
 }
 
 const endButton = () => h('button', {
-  onclick: () => confirm('게임을 끝내고 최종 결과(팀·개인 랭킹)를 발표할까요?\nゲームを終了して最終結果(チーム・個人ランキング)を発表しますか?') && emit('end'),
+  onclick: () => confirm(pair('게임을 끝내고 최종 결과(팀·개인 랭킹)를 발표할까요?', 'ゲームを終了して最終結果(チーム・個人ランキング)を発表しますか?')) && emit('end'),
 }, t('🏁 게임 종료 · 최종 결과', '🏁 ゲーム終了・最終結果'));
 
 function topicBlock(topic, short = false) {
@@ -99,8 +104,8 @@ function playing() {
         h('button', {
           class: 'danger skip',
           onclick: () => confirm(phase === 'individual'
-            ? '개인 시간을 지금 끝내고 팀 토론으로 넘어갈까요?\n個人の時間を今終えて、チームの話し合いに進みますか?'
-            : '팀 토론을 지금 끝내고 답을 제출할까요?\nチームの話し合いを今終えて、答えを提出しますか?') && emit('skip'),
+            ? pair('개인 시간을 지금 끝내고 팀 토론으로 넘어갈까요?', '個人の時間を今終えて、チームの話し合いに進みますか?')
+            : pair('팀 토론을 지금 끝내고 답을 제출할까요?', 'チームの話し合いを今終えて、答えを提出しますか?')) && emit('skip'),
         }, t('⏭ 지금 종료', '⏭ 今すぐ終了')),
       ),
     ),
@@ -140,7 +145,7 @@ function reveal() {
     answer.type === 'judgment' ? h('p', { class: 'muted center-text' },
       t('설정된 상황에 따른 기준 순위이며, 절대적인 정답은 아닙니다.', '設定された状況に基づく基準順位で、絶対的な正解ではありません。')) : null,
     h('footer', { class: 'sources' },
-      h('div', null, t('기준', '基準'), ': ', answer.asOf.ko, ' / ', answer.asOf.ja),
+      h('div', null, t('기준', '基準'), ': ', inline(answer.asOf.ko, answer.asOf.ja)),
       h('div', null, answer.sources.map((src) => h('a', { href: src.url, target: '_blank', rel: 'noopener' }, src.label)))),
     h('div', { class: 'center-text' }, h('button', { class: 'primary big', onclick: () => emit('ranking') }, t('랭킹 보기', 'ランキングを見る'))),
   );
@@ -232,8 +237,8 @@ const later = (ms, fn) => setTimeout(fn, ms);
 const resumeButton = () => h('button', { onclick: () => emit('resume') }, t('← 게임 계속하기', '← ゲームを続ける'));
 const pts = (n) => t(`${n}점`, `${n}点`);
 
-// Kahoot-style podium: runners-up, then 3rd and 2nd pop up from below; the screen dims, spotlights swing in
-// from both sides and 1st rises with confetti; a few seconds later the lights come back up.
+// Kahoot-style podium: runners-up, then 3rd and 2nd pop up from below (whoosh); the screen dims under a drumroll,
+// spotlights swing in from both sides and 1st rises with confetti and a fanfare; a few seconds later the lights come back up.
 // Timing matches REVEAL_MS.teams in server.js (phones show team ranks once 1st is up).
 function podium(f) {
   const slot = (e, place) => e && h('div', { class: `podium-col p${place}` },
@@ -254,16 +259,17 @@ function podium(f) {
     h('div', { class: 'row actions' }, resumeButton(),
       h('button', { class: 'primary big', onclick: () => emit('mvp') }, t('다음 ▶ MVP 발표', '次へ ▶ MVP発表'))));
   later(300, () => runners?.classList.add('up'));
-  later(1000, () => cols[3]?.classList.add('up'));
-  later(2600, () => cols[2]?.classList.add('up'));
-  later(4200, () => el.classList.add('dim'));
+  const up = (place, ms, high) => cols[place] && later(ms, () => { cols[place].classList.add('up'); sfx('rise', high); });
+  up(3, 1000, false);
+  up(2, 2600, true);
+  later(4200, () => { el.classList.add('dim'); if (cols[1]) sfx('drumroll', 2.4); });
   later(4700, () => { if (cols[1]) aimBeams(el, cols[1], false); el.classList.add('spot'); }); // swing onto 1st's floor spot
-  later(5600, () => {
-    if (cols[1]) { el.classList.add('follow'); aimBeams(el, cols[1], true); cols[1].classList.add('up'); } // rise together
+  later(6600, () => {
+    if (cols[1]) { el.classList.add('follow'); aimBeams(el, cols[1], true); cols[1].classList.add('up'); sfx('fanfare'); } // rise together
     confetti(el);
   });
   new Image().src = '/herald-image'; // warm the cache for the MVP screen
-  later(11000, () => el.classList.remove('dim', 'spot'));
+  later(12000, () => el.classList.remove('dim', 'spot'));
   return el;
 }
 
@@ -296,7 +302,7 @@ function mvpShow(f) {
   const stage = h('div', { class: 'stage' }, bubble, herald(), scroll);
   const el = h('main', { class: 'final mvp-screen' }, stage,
     h('div', { class: 'row actions' }, resumeButton()));
-  later(200, () => stage.classList.add('up'));
+  later(200, () => { stage.classList.add('up'); sfx('daechwita'); });
   later(1100, () => bubble.classList.add('up'));
   later(2200, () => scroll.classList.add('open'));
   later(3000, () => confetti(el));

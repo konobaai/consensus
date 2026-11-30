@@ -167,7 +167,7 @@ button.rank-row:hover { border-color: var(--edge); background: var(--lavender); 
 .m3 { background: #F2A65A; }
 .m4 { background: var(--lavender); }
 .podium-score { font-size: 1.3em; text-align: center; }
-.podium-score .ja { opacity: 0.85; }
+.podium-score .ja, [data-main="ja"] .podium-score .ko { opacity: 0.85; }
 .runners { display: flex; justify-content: center; align-items: center; gap: 0.8em; flex-wrap: wrap; margin: 1.2em auto 0; padding: 0.6em 1em; background: var(--lavender); border-radius: 18px; width: fit-content; opacity: 0; transition: opacity 0.6s; }
 .runners.up { opacity: 1; }
 .runners-title { font: 700 0.8em Fredoka, sans-serif; letter-spacing: 0.08em; color: var(--purple); }

@@ -56,6 +56,14 @@ The MVP screenshot shows the built-in drawn character; at the event it shows the
   - Teams entering or leaving the top 5 slide in from, or out below, the bottom edge.
   - Players' phones reveal their own team's cumulative rank at this point.
 - **Individual scores** are calculated every round but shown nowhere until the end of the game. A round a player didn't answer counts as 0.
+- **Settings (⚙)** on every phone and on the big screen. Changes apply the moment they are made and are saved per device:
+  - **Sound** on/off with a volume slider.
+  - **Main language** 한국어 / 日本語: which language is shown large, with the other small underneath. Only that device's screen changes, and nothing is sent to the server.
+  - **Nickname** (phones): shows the current one and saves a new one. Every screen updates.
+- **Music:** each phase has its own background loop, and the end of the game has sound effects.
+  - Everything is synthesized in the browser with the Web Audio API (`public/sound.js`), so there are no audio files to host or license.
+  - The big screen has sound on by default. Browsers only allow audio after the first click on a page, so the music starts after the host's first click.
+  - Phones start muted so 80 phones don't play at once; each player can turn sound on in ⚙.
 
 ### End of game
 
@@ -64,12 +72,13 @@ Pressing "게임 종료" (end game) runs two screens:
 ![Team podium with spotlights and confetti](docs/images/host-podium.jpg)
 
 1. **Team podium:**
-   - Runners-up (4th, 5th) appear first, then 3rd and 2nd pop up from below.
-   - The screen dims and two spotlights swing in from the top corners onto 1st place's spot.
-   - 1st rises with confetti; a round light circle on its column covers the team name, medal and score.
+   - Runners-up (4th, 5th) appear first, then 3rd and 2nd pop up from below, each with a whoosh.
+   - The screen dims under a drumroll and two spotlights swing in from the top corners onto 1st place's spot.
+   - 1st rises with confetti and a brass fanfare; a round light circle on its column covers the team name, medal and score.
    - After a few seconds the lights come back up.
 2. **MVP announcement** ("다음 ▶ MVP 발표"):
    - A character in a royal robe pops up and calls out "MVP를 발표하노라~! / MVPを発表いたす〜!", then a scroll unrolls.
+   - The sound is in the style of daechwita (Korean royal procession music): jing gong, buk drum, nabal horn and a taepyeongso melody.
    - The scroll shows only the MVP (top individual, or everyone tied for top): nickname, with the team name in small text.
    - **MVP picture:** upload it on the topics page under "MVP 발표 캐릭터". A PNG with a transparent background works best.
    - The picture is stored only in the server's database and served at `/herald-image`. It is never committed to git, because it may show a real person. Keep local copies in `private/`, which is git-ignored.
@@ -169,6 +178,7 @@ Every push to `main` redeploys automatically.
 - [ ] Check the topic order: topics are asked in the topics-page order and can be changed in the lobby.
 - [ ] Do one rehearsal round with 2–3 phones.
 - [ ] Put the big screen's browser in full screen (F11 / ⌃⌘F).
+- [ ] Connect the big screen's laptop to the venue speakers, click once on the host page so the music starts, and set the volume in ⚙.
 - [ ] For a new group of players, press "세션 초기화" again.
 
 ## Structure
@@ -179,6 +189,7 @@ game.js     scoring, team starting order, disputed items, tied ranks, cumulative
 db.js       Neon Postgres, or a local JSON file
 ai.js       Claude calls (optional)
 public/     index.html + play.js (players) · host.html + host.js (big screen) · topics.html + topics.js (topic manager)
+            sound.js (music and sound effects) · settings.js (⚙ popup) · common.js (shared helpers, main language)
 data/seed-topics.json   3 starter topics with sources
 docs/images/            README screenshots and the tech-stack diagram
 docs/brag.mp4           23-second intro video (made-up players, drawn MVP character)

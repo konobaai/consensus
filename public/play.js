@@ -1,4 +1,6 @@
-import { h, bi, t, syncClock, timer, itemCard, phaseLabel, inline, section, bars } from './common.js';
+import { h, bi, t, syncClock, timer, itemCard, phaseLabel, inline, section, bars, pair, flip, PHASE_BGM } from './common.js';
+import { setupSound, bgm } from './sound.js';
+import { gearButton } from './settings.js';
 
 const urlSession = new URLSearchParams(location.search).get('s');
 // Not crypto.randomUUID: that needs https, and local testing runs on plain http.
@@ -27,7 +29,7 @@ socket.on('connect', () => document.body.classList.remove('offline'));
 socket.on('disconnect', () => document.body.classList.add('offline'));
 
 const emit = (ev, arg) => new Promise((res) => socket.emit(ev, arg, (r) => {
-  if (!r?.ok) alert(r?.error || 'error');
+  if (!r?.ok) alert(flip(r?.error || 'error'));
   else document.activeElement?.blur?.(); // a form sent with Enter keeps focus, which would hold back the next screen
   res(r?.ok);
 }));
@@ -43,8 +45,18 @@ const details = (key, summary, ...body) => {
   return d;
 };
 
+// Phones start muted (80 phones playing at once in one room is noise); the gear turns sound on per phone.
+setupSound({ defaultOn: false });
+document.body.append(gearButton({
+  nickname: {
+    get: () => state?.me?.name,
+    set: async (name) => { const ok = await emit('setName', { name }); if (ok) localStorage.setItem('name', name); return ok; },
+  },
+}));
+
 function render() {
   const s = state;
+  bgm(s.final || (urlSession && s.sessionId !== urlSession) ? null : PHASE_BGM[s.team ? s.phase : 'lobby']);
   let screen;
   if (urlSession && s.sessionId !== urlSession) screen = ended();
   else if (!s.me) screen = nameScreen();
@@ -161,8 +173,8 @@ function teamLobby() {
     h('button', {
       class: 'danger leave',
       onclick: () => confirm(team.isLeader && team.members.length > 1
-        ? '팀을 나갈까요? 다음 팀원이 대표자가 돼요.\nチームを抜けますか?次のメンバーが代表者になります。'
-        : '팀을 나갈까요?\nチームを抜けますか?') && emit('leaveTeam'),
+        ? pair('팀을 나갈까요? 다음 팀원이 대표자가 돼요.', 'チームを抜けますか?次のメンバーが代表者になります。')
+        : pair('팀을 나갈까요?', 'チームを抜けますか?')) && emit('leaveTeam'),
     }, t('팀 나가기', 'チームを抜ける')),
   );
 }
