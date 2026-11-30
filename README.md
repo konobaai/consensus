@@ -2,7 +2,8 @@
 
 A web app for a **ranking-consensus game**, built for a Korea–Japan exchange meetup. Everything on screen is in Korean and Japanese.
 
-[![Consensus: THINK. TALK. ALIGN. Watch the 23-second video](docs/images/video-thumbnail.jpg)](docs/brag.mp4)
+[![Consensus: THINK. TALK. ALIGN. Watch the 23-second video](docs/images/video-thumbnail.jpg)](https://cdn.jsdelivr.net/gh/konobaai/consensus@main/docs/brag.mp4)
+<!-- GitHub's own file page won't play the video (it only offers a download), so the link goes through jsDelivr, which serves it as video/mp4. -->
 
 Players join by scanning a QR code and form teams. Each round they rank a list of items on their own (3 min), then agree on one team ranking (5 min). The answers are compared with the correct order and scored.
 
