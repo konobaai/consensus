@@ -165,7 +165,11 @@ Every push to `main` redeploys automatically.
 
 - **Sleep:** after 15 minutes without visitors the server sleeps, and waking up takes about a minute. **Open the host screen 5 minutes before the event.** During a game the open connections keep it awake.
 - **Restarts:** Render may occasionally restart free servers. Game state is saved in Neon, so phones reconnect automatically and continue where they were.
-- **Capacity:** load-tested with 80 players in 15 teams, all dragging continuously. Server CPU stayed at about 4–7% of one core and moves were acknowledged in 2–3 ms (p95). A drag sends updates only to the phones it changes. That leaves headroom on Render's free 0.1 CPU. Venue Wi-Fi with 80 phones is more likely to be the bottleneck; phones can use mobile data instead.
+- **Capacity:** load-tested with 100 players in 15 teams through a full round, every player dragging continuously in both timed phases (far more than real play, where usually one person per team moves items while the team talks).
+  - Server CPU: about 6% of one core in solo time and 10% in team time (each team move goes to all 6–7 teammates); 2–4% for the results steps.
+  - Moves were acknowledged in under 4 ms (p95), and updates reached the phones in under 5 ms.
+  - The big screen stayed at 120 fps throughout.
+  - A drag sends updates only to the phones it changes. The worst case sits close to Render's free 0.1 CPU, while normal play uses a fraction of it. Venue Wi-Fi with 100 phones is more likely to be the bottleneck; phones can use mobile data instead.
 
 ## AI features
 
