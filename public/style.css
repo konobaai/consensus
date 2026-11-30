@@ -19,7 +19,8 @@
   --bg: #fff;
   --card: #fff;
   --radius: 24px;
-  --ko: Jua, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  /* M PLUS right after Jua: Japanese in text with no lang tag (names, <select> options) stays rounded */
+  --ko: Jua, 'M PLUS Rounded 1c', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
   --ko-bold: var(--ko);
   --ja: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Noto Sans JP', Meiryo, sans-serif;
   font-family: Fredoka, var(--ko);
@@ -136,6 +137,8 @@ body.play main { max-width: 560px; margin: 0 auto; padding: 0.8em 1em 3em; }
 .ghost-btn { width: 100%; border-style: dashed; margin-top: 0.8em; }
 .modal { position: fixed; inset: 0; background: rgba(32, 17, 61, 0.45); display: flex; align-items: center; justify-content: center; padding: 1em; z-index: 20; }
 .modal .card { max-width: 420px; }
+body.host .modal .card { max-width: 30em; }
+.ask p { margin: 0.2em 0 0.6em; font-size: 1.05em; }
 .team-title { font-size: 2.3em; text-align: center; margin: 0.2em 0 0.3em; }
 .members { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4em; justify-content: center; margin: 0.8em 0 1.2em; }
 .members li { background: #fff; border-radius: 999px; padding: 0.35em 0.9em; font: 700 1em Fredoka, var(--ko-bold); }

@@ -35,10 +35,11 @@ const fmt = (ms) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
-export const timer = (endsAt) => h('span', { class: 'timer', 'data-ends': endsAt }, fmt(endsAt - Date.now() - offset));
+export const remaining = (endsAt) => endsAt - Date.now() - offset; // ms left on the server's clock
+export const timer = (endsAt) => h('span', { class: 'timer', 'data-ends': endsAt }, fmt(remaining(endsAt)));
 setInterval(() => {
   for (const el of document.querySelectorAll('[data-ends]')) {
-    const left = Number(el.dataset.ends) - Date.now() - offset;
+    const left = remaining(Number(el.dataset.ends));
     el.textContent = fmt(left);
     el.classList.toggle('urgent', left < 30000);
   }
@@ -70,6 +71,4 @@ const PHASES = {
   standings: ['누적 순위', '累計順位'],
   final: ['최종 결과', '最終結果'],
 };
-// Background music per phase (names from sound.js); the end-of-game show uses sound effects instead.
-export const PHASE_BGM = { lobby: 'pop', individual: 'tick', team: 'lofi', submitted: 'tick', reveal: 'funk', ranking: 'funk', standings: 'funk' };
 export const phaseLabel = (phase) => h('span', { class: 'chip' }, inline(...PHASES[phase]));

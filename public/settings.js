@@ -1,8 +1,7 @@
-// Gear button + floating settings popup: sound on/off and volume, main language, and (players) nickname.
+// Gear button + floating settings popup: sound on/off and volume (big screen), main language, nickname (players).
 // Every change applies the moment it is made; nothing goes to the server except a new nickname.
 // The popup is attached to <body>, outside #app, so screens re-rendering on each state update never close it.
 import { h, t, inline, mainLang, setMainLang, pair } from './common.js';
-import { soundOn, soundVolume, setSoundOn, setVolume } from './sound.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const icon = (...paths) => {
@@ -21,6 +20,7 @@ const gearPath = () => { // 8-tooth gear with a hole (even-odd fill)
 };
 const SPEAKER = 'M3.5 9.2h3.8L12 5.3v13.4l-4.7-3.9H3.5z';
 
+// opts.sound: the sound.js module (big screen only; phones play no sound)
 // opts.nickname: { get() -> current name or null, set(name) -> Promise<ok> }  (players only)
 // opts.onLang: called after the main language changes (for text built at render time)
 export function gearButton(opts = {}) {
@@ -29,26 +29,30 @@ export function gearButton(opts = {}) {
   return gear;
 }
 
-function openSettings(gear, { nickname, onLang }) {
+function openSettings(gear, { sound, nickname, onLang }) {
   document.querySelector('.settings-layer')?.remove();
   const close = () => { layer.remove(); document.removeEventListener('keydown', onKey); };
   const onKey = (e) => e.key === 'Escape' && close();
   document.addEventListener('keydown', onKey);
 
   // sound: switch, then the volume slider underneath (dimmed while off)
-  const sw = h('button', { class: 'switch', type: 'button', role: 'switch', 'aria-checked': String(soundOn()), 'aria-label': '음향 · サウンド' });
-  const vol = h('input', { class: 'volume', type: 'range', min: 0, max: 100, step: 1, value: soundVolume(), 'aria-label': '볼륨 · 音量' });
-  const volRow = h('div', { class: `volume-row${soundOn() ? '' : ' off'}` },
-    icon(SPEAKER), vol, icon(SPEAKER, 'M15.2 9.3a3.8 3.8 0 0 1 0 5.4', 'M17.9 6.6a7.6 7.6 0 0 1 0 10.8'));
-  const paint = () => { vol.style.setProperty('--v', `${vol.value}%`); vol.disabled = !soundOn(); };
-  sw.addEventListener('click', () => {
-    setSoundOn(!soundOn());
-    sw.setAttribute('aria-checked', String(soundOn()));
-    volRow.classList.toggle('off', !soundOn());
+  let audio = null;
+  if (sound) {
+    const sw = h('button', { class: 'switch', type: 'button', role: 'switch', 'aria-checked': String(sound.soundOn()), 'aria-label': '음향 · サウンド' });
+    const vol = h('input', { class: 'volume', type: 'range', min: 0, max: 100, step: 1, value: sound.soundVolume(), 'aria-label': '볼륨 · 音量' });
+    const volRow = h('div', { class: `volume-row${sound.soundOn() ? '' : ' off'}` },
+      icon(SPEAKER), vol, icon(SPEAKER, 'M15.2 9.3a3.8 3.8 0 0 1 0 5.4', 'M17.9 6.6a7.6 7.6 0 0 1 0 10.8'));
+    const paint = () => { vol.style.setProperty('--v', `${vol.value}%`); vol.disabled = !sound.soundOn(); };
+    sw.addEventListener('click', () => {
+      sound.setSoundOn(!sound.soundOn());
+      sw.setAttribute('aria-checked', String(sound.soundOn()));
+      volRow.classList.toggle('off', !sound.soundOn());
+      paint();
+    });
+    vol.addEventListener('input', () => { sound.setVolume(Number(vol.value)); paint(); });
     paint();
-  });
-  vol.addEventListener('input', () => { setVolume(Number(vol.value)); paint(); });
-  paint();
+    audio = h('section', { class: 'set-block' }, h('div', { class: 'set-row' }, h('div', { class: 'set-label' }, inline('음향', 'サウンド')), sw), volRow);
+  }
 
   // main language: two segments, the chosen one highlighted
   const langBtn = (lang, label) => {
@@ -86,7 +90,7 @@ function openSettings(gear, { nickname, onLang }) {
     h('div', { class: 'set-head' },
       h('h3', null, inline('설정', '設定')),
       h('button', { class: 'set-close', type: 'button', 'aria-label': '닫기 · 閉じる', onclick: () => close() }, '✕')),
-    h('section', { class: 'set-block' }, h('div', { class: 'set-row' }, h('div', { class: 'set-label' }, inline('음향', 'サウンド')), sw), volRow),
+    audio,
     h('section', { class: 'set-block' }, h('div', { class: 'set-label' }, inline('주 언어', 'メイン言語')), seg),
     nick);
   const layer = h('div', { class: 'settings-layer' }, card);

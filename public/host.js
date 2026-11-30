@@ -1,5 +1,5 @@
-import { h, bi, t, syncClock, timer, itemCard, phaseLabel, inline, section, bars, pair, flip, PHASE_BGM } from './common.js';
-import { setupSound, bgm, sfx } from './sound.js';
+import { h, bi, t, syncClock, timer, remaining, itemCard, phaseLabel, inline, section, bars, pair } from './common.js';
+import * as sound from './sound.js';
 import { gearButton } from './settings.js';
 
 const key = new URLSearchParams(location.search).get('key') || '';
@@ -15,13 +15,40 @@ socket.on('state', (s) => { syncClock(s.serverNow); state = s; render(); });
 socket.on('disconnect', () => document.body.classList.add('offline'));
 socket.on('connect', () => document.body.classList.remove('offline'));
 
-const emit = (ev, arg) => socket.emit(ev, arg, (r) => { if (!r?.ok) alert(flip(r?.error || 'error')); });
-setupSound({ defaultOn: true }); // the big screen is the one on the venue speakers; music starts after the first click
+const emit = (ev, arg) => socket.emit(ev, arg, (r) => { if (!r?.ok) ask(...(r?.error || 'error').split(' / '), false); });
+
+// In-page confirm box. The browser's own confirm()/alert() freezes the page, which stopped the music
+// (and some browsers kept it stopped until the next click).
+function ask(ko, ja = '', cancel = true) {
+  return new Promise((done) => {
+    const close = (ok) => { box.remove(); done(ok); };
+    const ok = h('button', { class: 'primary', onclick: () => close(true) }, t('확인', 'OK'));
+    const box = h('div', { class: 'modal', onkeydown: (e) => e.key === 'Escape' && close(false) },
+      h('div', { class: 'card stack ask', role: 'alertdialog' }, h('p', null, t(ko, ja)),
+        h('div', { class: 'row' }, cancel && h('button', { onclick: () => close(false) }, t('취소', 'キャンセル')), ok)));
+    document.body.append(box);
+    ok.focus();
+  });
+}
+const confirmThen = (ko, ja, fn) => ask(ko, ja).then((ok) => ok && fn());
+
+// Music (the big screen is the one on the venue speakers; browsers start it after the first click on the page):
+// ① pop in the lobby, ② lo-fi while thinking, ③ ticking once team time is down to 1 minute (kept even if the
+// time is extended), ⑤ funky quiz show from "all submitted" through the podium and MVP.
+sound.setupSound({ defaultOn: true });
+const FANFARE = 'fanfare1', HERALD = 'daechwita1'; // chosen on the listening page
+function music() {
+  const s = state;
+  if (s.phase !== 'team') ui.ticking = false;
+  else if (remaining(s.round.endsAt) <= 60000) ui.ticking = true;
+  return { lobby: 'pop', individual: 'lofi', team: ui.ticking ? 'tick' : 'lofi' }[s.phase] ?? 'funk';
+}
+setInterval(() => state && sound.bgm(music()), 500); // the 1-minute mark comes with no state update
 
 function render() {
   const s = state;
   if (s.phase !== 'final') ui.final = null; // so the end-of-game show plays again next time
-  bgm(PHASE_BGM[s.phase]);
+  sound.bgm(music());
   const view = { lobby, individual: playing, team: playing, submitted, reveal, ranking, standings, final }[s.phase];
   app.replaceChildren(h('div', { class: `host-wrap phase-${s.phase}` },
     h('header', { class: 'host-bar' },
@@ -32,9 +59,9 @@ function render() {
       h('a', { href: `/topics?key=${encodeURIComponent(key)}`, target: '_blank' }, t('주제 관리', 'トピック管理')),
       h('button', {
         class: 'danger small',
-        onclick: () => confirm(pair('세션을 초기화할까요? 팀·점수가 모두 지워지고 새 QR이 만들어집니다.', 'セッションをリセットしますか?チームと点数が消え、新しいQRが作られます。')) && emit('reset'),
+        onclick: () => confirmThen('세션을 초기화할까요? 팀·점수가 모두 지워지고 새 QR이 만들어집니다.', 'セッションをリセットしますか?チームと点数が消え、新しいQRが作られます。', () => emit('reset')),
       }, t('세션 초기화', 'リセット')),
-      gearButton({ onLang: render }),
+      gearButton({ sound, onLang: render }),
     ),
     view(),
   ));
@@ -44,10 +71,9 @@ function lobby() {
   const s = state;
   const ready = s.teams.filter((x) => x.ready).length;
   const topic = s.topics.find((x) => x.id === s.selectedTopicId);
-  const start = () => {
-    if (topic && !topic.reviewed && !confirm(pair('검토되지 않은 주제예요. 그래도 시작할까요?', '未確認のトピックです。開始しますか?'))) return;
-    emit('start');
-  };
+  const start = () => (topic && !topic.reviewed
+    ? confirmThen('검토되지 않은 주제예요. 그래도 시작할까요?', '未確認のトピックです。開始しますか?', () => emit('start'))
+    : emit('start'));
   return h('main', { class: 'lobby' },
     h('section', { class: 'qr-box card' },
       h('div', { class: 'card-head' }, h('span', { class: 'section-pill' }, inline('QR로 참가', 'QRで参加')), h('span', { class: 'chip' }, `👤 ${s.playerCount}`)),
@@ -79,7 +105,7 @@ function lobby() {
 }
 
 const endButton = () => h('button', {
-  onclick: () => confirm(pair('게임을 끝내고 최종 결과(팀·개인 랭킹)를 발표할까요?', 'ゲームを終了して最終結果(チーム・個人ランキング)を発表しますか?')) && emit('end'),
+  onclick: () => confirmThen('게임을 끝내고 최종 결과(팀·개인 랭킹)를 발표할까요?', 'ゲームを終了して最終結果(チーム・個人ランキング)を発表しますか?', () => emit('end')),
 }, t('🏁 게임 종료 · 최종 결과', '🏁 ゲーム終了・最終結果'));
 
 function topicBlock(topic, short = false) {
@@ -103,9 +129,9 @@ function playing() {
           h('button', { onclick: () => emit('extend', { seconds: 60 }) }, '+1min')),
         h('button', {
           class: 'danger skip',
-          onclick: () => confirm(phase === 'individual'
-            ? pair('개인 시간을 지금 끝내고 팀 토론으로 넘어갈까요?', '個人の時間を今終えて、チームの話し合いに進みますか?')
-            : pair('팀 토론을 지금 끝내고 답을 제출할까요?', 'チームの話し合いを今終えて、答えを提出しますか?')) && emit('skip'),
+          onclick: () => (phase === 'individual'
+            ? confirmThen('개인 시간을 지금 끝내고 팀 토론으로 넘어갈까요?', '個人の時間を今終えて、チームの話し合いに進みますか?', () => emit('skip'))
+            : confirmThen('팀 토론을 지금 끝내고 답을 제출할까요?', 'チームの話し合いを今終えて、答えを提出しますか?', () => emit('skip'))),
         }, t('⏭ 지금 종료', '⏭ 今すぐ終了')),
       ),
     ),
@@ -220,6 +246,7 @@ function board(total, first) {
       requestAnimationFrame(step);
     }, 1400);
   }
+  setTimeout(() => sound.sfx('count', 1.2), 1400); // one "ti-ri-ri-ring" while every total counts up
   const more = total.length - top;
   return [list, more > 0 ? h('p', { class: 'more-teams' }, inline(`외 ${more}팀`, `ほか ${more}チーム`)) : null];
 }
@@ -259,13 +286,14 @@ function podium(f) {
     h('div', { class: 'row actions' }, resumeButton(),
       h('button', { class: 'primary big', onclick: () => emit('mvp') }, t('다음 ▶ MVP 발표', '次へ ▶ MVP発表'))));
   later(300, () => runners?.classList.add('up'));
-  const up = (place, ms, high) => cols[place] && later(ms, () => { cols[place].classList.add('up'); sfx('rise', high); });
+  later(900, () => sound.duck(6)); // music stays down from the first rise to the fanfare (which then holds it down itself)
+  const up = (place, ms, high) => cols[place] && later(ms, () => { cols[place].classList.add('up'); sound.sfx('rise', high); });
   up(3, 1000, false);
   up(2, 2600, true);
-  later(4200, () => { el.classList.add('dim'); if (cols[1]) sfx('drumroll', 2.4); });
+  later(4200, () => { el.classList.add('dim'); if (cols[1]) sound.sfx('drumroll', 2.4); });
   later(4700, () => { if (cols[1]) aimBeams(el, cols[1], false); el.classList.add('spot'); }); // swing onto 1st's floor spot
   later(6600, () => {
-    if (cols[1]) { el.classList.add('follow'); aimBeams(el, cols[1], true); cols[1].classList.add('up'); sfx('fanfare'); } // rise together
+    if (cols[1]) { el.classList.add('follow'); aimBeams(el, cols[1], true); cols[1].classList.add('up'); sound.sfx(FANFARE); } // rise together
     confetti(el);
   });
   new Image().src = '/herald-image'; // warm the cache for the MVP screen
@@ -302,7 +330,8 @@ function mvpShow(f) {
   const stage = h('div', { class: 'stage' }, bubble, herald(), scroll);
   const el = h('main', { class: 'final mvp-screen' }, stage,
     h('div', { class: 'row actions' }, resumeButton()));
-  later(200, () => { stage.classList.add('up'); sfx('daechwita'); });
+  sound.sfx(HERALD); // drums from the start; the horns come in as the scroll opens (2.2 s)
+  later(200, () => stage.classList.add('up'));
   later(1100, () => bubble.classList.add('up'));
   later(2200, () => scroll.classList.add('open'));
   later(3000, () => confetti(el));

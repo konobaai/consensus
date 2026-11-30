@@ -57,13 +57,14 @@ The MVP screenshot shows the built-in drawn character; at the event it shows the
   - Players' phones reveal their own team's cumulative rank at this point.
 - **Individual scores** are calculated every round but shown nowhere until the end of the game. A round a player didn't answer counts as 0.
 - **Settings (⚙)** on every phone and on the big screen. Changes apply the moment they are made and are saved per device:
-  - **Sound** on/off with a volume slider.
   - **Main language** 한국어 / 日本語: which language is shown large, with the other small underneath. Only that device's screen changes, and nothing is sent to the server.
   - **Nickname** (phones): shows the current one and saves a new one. Every screen updates.
-- **Music:** each phase has its own background loop, and the end of the game has sound effects.
-  - Everything is synthesized in the browser with the Web Audio API (`public/sound.js`), so there are no audio files to host or license.
-  - The big screen has sound on by default. Browsers only allow audio after the first click on a page, so the music starts after the host's first click.
-  - Phones start muted so 80 phones don't play at once; each player can turn sound on in ⚙.
+  - **Sound** on/off with a volume slider (big screen only).
+- **Music and sound effects** play only on the big screen (phones stay silent). Everything is synthesized in the browser with the Web Audio API (`public/sound.js`), so there are no audio files to host or license.
+  - Lobby: ① bright pop. Thinking alone and team talk: ② lo-fi café. When team talk is down to 1 minute: ③ tick-tock, which stays even if the host adds time. From "all teams submitted" through the podium and MVP: ⑤ funky quiz show.
+  - Tracks fade out and in when they change. The music drops out while sound effects play.
+  - Cumulative standings: a rising "ti-ri-ri-ring" while the totals count up.
+  - Browsers only allow audio after the first click on a page, so the music starts after the host's first click. The host's confirm boxes are part of the page (not the browser's own pop-ups, which froze the music).
 
 ### End of game
 
@@ -78,7 +79,7 @@ Pressing "게임 종료" (end game) runs two screens:
    - After a few seconds the lights come back up.
 2. **MVP announcement** ("다음 ▶ MVP 발표"):
    - A character in a royal robe pops up and calls out "MVP를 발표하노라~! / MVPを発表いたす〜!", then a scroll unrolls.
-   - The sound is in the style of daechwita (Korean royal procession music): jing gong, buk drum, nabal horn and a taepyeongso melody.
+   - The sound is in the style of daechwita (Korean royal procession music): the drum plays alone, and the horns (nabal, taepyeongso) come in as the scroll unrolls.
    - The scroll shows only the MVP (top individual, or everyone tied for top): nickname, with the team name in small text.
    - **MVP picture:** upload it on the topics page under "MVP 발표 캐릭터". A PNG with a transparent background works best.
    - The picture is stored only in the server's database and served at `/herald-image`. It is never committed to git, because it may show a real person. Keep local copies in `private/`, which is git-ignored.

@@ -1,5 +1,4 @@
-import { h, bi, t, syncClock, timer, itemCard, phaseLabel, inline, section, bars, pair, flip, PHASE_BGM } from './common.js';
-import { setupSound, bgm } from './sound.js';
+import { h, bi, t, syncClock, timer, itemCard, phaseLabel, inline, section, bars, pair, flip } from './common.js';
 import { gearButton } from './settings.js';
 
 const urlSession = new URLSearchParams(location.search).get('s');
@@ -45,8 +44,7 @@ const details = (key, summary, ...body) => {
   return d;
 };
 
-// Phones start muted (80 phones playing at once in one room is noise); the gear turns sound on per phone.
-setupSound({ defaultOn: false });
+// Music and sound effects play only on the big screen, so the phone's gear holds language and nickname.
 document.body.append(gearButton({
   nickname: {
     get: () => state?.me?.name,
@@ -56,7 +54,6 @@ document.body.append(gearButton({
 
 function render() {
   const s = state;
-  bgm(s.final || (urlSession && s.sessionId !== urlSession) ? null : PHASE_BGM[s.team ? s.phase : 'lobby']);
   let screen;
   if (urlSession && s.sessionId !== urlSession) screen = ended();
   else if (!s.me) screen = nameScreen();
