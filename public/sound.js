@@ -476,8 +476,7 @@ const SFX = {
   },
 
   // MVP herald, daechwita style: the yonggo drum alone ("dung... dung... dung dung"), then as the scroll opens
-  // the nabal and nagak horns, a jing stroke and jabara cymbals, and the taepyeongso melody over a steady drum;
-  // a last jing stroke rings out at the end.
+  // the nabal and nagak horns, a jing stroke and jabara cymbals, and the taepyeongso melody over a steady drum.
   daechwita(t) {
     const out = stage(0.6);
     for (const [s, v] of [[0.2, 0.85], [0.8, 0.65], [1.4, 0.75], [1.75, 0.65], [2.0, 0.8]]) buk(out, t + s, v);
@@ -489,7 +488,6 @@ const SFX = {
       [0, 'Bb4', 0.9, 'Ab4'], [0.9, 'C5', 0.15], [1.05, 'Bb4', 0.15], [1.2, 'Ab4', 0.2],
       [1.4, 'Bb4', 0.7], [2.1, 'Ab4', 0.18], [2.28, 'F4', 0.25], [2.53, 'Eb4', 1.0, 'F4'],
     ], 0.11);
-    gong(out, at + 4.1, 1); buk(out, at + 4.1, 0.8);
-    return OPEN + 7.5; // music waits for the last jing to fade
+    return OPEN + 5; // music comes back once the melody is done (the jing is still ringing softly)
   },
 };

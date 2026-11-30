@@ -81,7 +81,7 @@ Pressing "게임 종료" (end game) runs two screens:
    - After a few seconds the lights come back up.
 2. **MVP announcement** ("다음 ▶ MVP 발표"):
    - A character in a royal robe pops up and calls out "MVP를 발표하노라~! / MVPを発表いたす〜!", then a scroll unrolls.
-   - The sound is in the style of daechwita (Korean royal procession music): the yonggo drum plays alone, and the horns (nabal, nagak, taepyeongso) come in with the jing gong and cymbals as the scroll unrolls. A last jing stroke rings out at the end.
+   - The sound is in the style of daechwita (Korean royal procession music): the yonggo drum plays alone, and the horns (nabal, nagak, taepyeongso) come in with the jing gong and cymbals as the scroll unrolls.
    - The MVP's phone gets confetti too.
    - The scroll shows only the MVP (top individual, or everyone tied for top): nickname, with the team name in small text.
    - **MVP picture:** upload it on the topics page under "MVP 발표 캐릭터". A PNG with a transparent background works best.
