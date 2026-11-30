@@ -172,7 +172,7 @@ function reveal() {
     h('footer', { class: 'sources' },
       h('div', null, t('기준', '基準'), ': ', inline(answer.asOf.ko, answer.asOf.ja)),
       h('div', null, answer.sources.map((src) => h('a', { href: src.url, target: '_blank', rel: 'noopener' }, src.label)))),
-    h('div', { class: 'center-text' }, h('button', { class: 'primary big', onclick: () => emit('ranking') }, t('랭킹 보기', 'ランキングを見る'))),
+    h('div', { class: 'center-text' }, h('button', { class: 'primary big', onclick: () => emit('ranking') }, t('결과 확인', '結果を見る'))),
   );
 }
 
