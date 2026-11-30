@@ -18,3 +18,6 @@ consensus-app-kit/
 
 # MVP herald picture (a real person): never commit; upload it on the topics page instead
 private/
+
+# launch-video output from the /brag tool (local only)
+brag-output/
