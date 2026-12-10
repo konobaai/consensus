@@ -43,8 +43,9 @@ ${JSON.stringify(EXAMPLE, null, 2)}
 // Pulls the JSON object out of a model reply (or text pasted from claude.ai).
 export function extractJson(text) {
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
-  const body = fenced ? fenced[1] : text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
-  return JSON.parse(body);
+  const raw = (fenced ? fenced[1] : text).trim();
+  if (raw.startsWith('[')) return JSON.parse(raw); // a list of topics (the topics page's 'copy all')
+  return JSON.parse(fenced ? raw : text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
 }
 
 const textOf = (msg) => msg.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n');

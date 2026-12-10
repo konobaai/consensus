@@ -22,11 +22,18 @@ const call = (ev, arg) => new Promise((res) => socket.emit(ev, arg, res));
 const blankBi = () => ({ ko: '', ja: '' });
 const newItem = () => ({ name: blankBi(), desc: blankBi(), fact: blankBi(), emoji: '', image: '' });
 
+const copyJson = async (value) => {
+  const json = JSON.stringify(value, null, 2);
+  try { await navigator.clipboard.writeText(json); alert('JSON을 복사했어요. / JSONをコピーしました。'); } catch { prompt('복사하세요 / コピーしてください', json); }
+};
+
 function renderList() {
   listEl.replaceChildren(
     h('div', { class: 'row' }, h('h2', null, t('주제 목록', 'トピック一覧')),
       h('button', { class: 'primary', onclick: () => edit({ type: 'fact', title: blankBi(), situation: blankBi(), criterion: blankBi(), items: [newItem(), newItem(), newItem()], reviewed: false }) },
-        t('+ 새 주제', '+ 新規'))),
+        t('+ 새 주제', '+ 新規')),
+      // every topic as one JSON list; pasting the list back below saves them all
+      h('button', { onclick: async () => copyJson(await Promise.all(topics.map((x) => call('topic:get', { id: x.id })))) }, t('전체 JSON 복사', '全JSONコピー'))),
     h('p', { class: 'muted' }, t('순서대로 출제됩니다. 대기실에서 바꿀 수도 있어요.', 'この順で出題されます。待機室で変更もできます。')),
     h('ul', { class: 'topic-list' }, topics.map((x) => h('li', { class: 'card' },
       h('div', null, h('strong', null, bi(x.title)),
@@ -35,10 +42,7 @@ function renderList() {
       h('div', { class: 'row' },
         h('button', { onclick: async () => edit(await call('topic:get', { id: x.id })) }, t('편집', '編集')),
         // The whole topic as JSON, to back it up or edit it elsewhere; pasting it back in the box below updates the same topic.
-        h('button', { onclick: async () => {
-          const json = JSON.stringify(await call('topic:get', { id: x.id }), null, 2);
-          try { await navigator.clipboard.writeText(json); alert('JSON을 복사했어요. / JSONをコピーしました。'); } catch { prompt('복사하세요 / コピーしてください', json); }
-        } }, t('JSON 복사', 'JSONコピー')),
+        h('button', { onclick: async () => copyJson(await call('topic:get', { id: x.id })) }, t('JSON 복사', 'JSONコピー')),
         h('button', { class: 'danger', onclick: async () => {
           if (!confirm(`'${x.title.ko}' 삭제할까요? / 削除しますか?`)) return;
           const r = await call('topic:delete', { id: x.id });
@@ -81,7 +85,20 @@ function renderAi() {
   const loadText = async () => {
     const r = await call('topic:parse', { text: ai.pasted });
     if (!r.ok) return alert(r.error);
+    if (Array.isArray(r.topic)) return saveAll(r.topic);
     edit({ ...r.topic, reviewed: false });
+  };
+  // A pasted list (from 'copy all') is saved in one go. Topics that already exist are updated and keep their
+  // reviewed mark; new ones start unreviewed, like any pasted topic.
+  const saveAll = async (list) => {
+    if (!confirm(`${list.length}개 주제를 저장할까요? 같은 id는 덮어써요.\n${list.length}件のトピックを保存しますか?同じidは上書きします。`)) return;
+    const known = new Set(topics.map((x) => x.id)), fails = [];
+    for (const tp of list) {
+      const s = await call('topic:save', { topic: { ...tp, reviewed: known.has(tp?.id) && tp.reviewed === true } });
+      if (!s.ok) fails.push(`${tp?.title?.ko ?? '?'}: ${s.error}`);
+    }
+    alert(fails.length ? `저장 실패 / 保存失敗:\n${fails.join('\n')}` : `${list.length}개 저장했어요. / ${list.length}件保存しました。`);
+    if (!fails.length) { ai.pasted = ''; renderAi(); }
   };
   const generate = async () => {
     if (!ai.theme.trim()) return alert('테마를 입력하세요 / テーマを入力してください');
