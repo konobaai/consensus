@@ -34,6 +34,11 @@ function renderList() {
           x.reviewed ? '' : ' · ⚠ 검토 필요 / 要確認')),
       h('div', { class: 'row' },
         h('button', { onclick: async () => edit(await call('topic:get', { id: x.id })) }, t('편집', '編集')),
+        // The whole topic as JSON, to back it up or edit it elsewhere; pasting it back in the box below updates the same topic.
+        h('button', { onclick: async () => {
+          const json = JSON.stringify(await call('topic:get', { id: x.id }), null, 2);
+          try { await navigator.clipboard.writeText(json); alert('JSON을 복사했어요. / JSONをコピーしました。'); } catch { prompt('복사하세요 / コピーしてください', json); }
+        } }, t('JSON 복사', 'JSONコピー')),
         h('button', { class: 'danger', onclick: async () => {
           if (!confirm(`'${x.title.ko}' 삭제할까요? / 削除しますか?`)) return;
           const r = await call('topic:delete', { id: x.id });
