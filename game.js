@@ -89,7 +89,7 @@ export function validateTopic(t) {
   const fail = (msg) => { throw new Error(msg); };
   if (!t || typeof t !== 'object') fail('주제 형식이 아닙니다 / トピック形式ではありません');
   if (!['fact', 'judgment'].includes(t.type)) fail('type은 fact 또는 judgment / typeは fact か judgment');
-  const labels = { title: '제목 / タイトル', situation: '상황 설명 / 状況説明', criterion: '순서 기준 / 並べる基準', asOf: '기준 시점 / 基準時点' };
+  const labels = { title: '제목 / タイトル', situation: '상황 설명 / 状況説明', criterion: '순서 기준 / 並べる基準' };
   for (const k of Object.keys(labels)) {
     if (!bi(t[k])) fail(`${labels[k]}: 한국어·일본어 모두 필요 / 韓国語・日本語の両方が必要`);
   }
@@ -107,18 +107,20 @@ export function validateTopic(t) {
       image: it.image || '',
     };
   });
-  const sources = (Array.isArray(t.sources) ? t.sources : []).map((s) => {
+  // Reference period (asOf) and sources are optional and no longer shown; older topics may still carry them.
+  const blank = (v) => !v || (!String(v.ko ?? '').trim() && !String(v.ja ?? '').trim());
+  if (!blank(t.asOf) && !bi(t.asOf)) fail('기준 시점: 한국어·일본어 모두 필요 / 基準時点: 韓国語・日本語の両方が必要');
+  const sources = (Array.isArray(t.sources) ? t.sources : []).filter((s) => s?.label?.trim() || s?.url?.trim()).map((s) => {
     if (!str(s?.label, 200) || !/^https?:\/\//.test(s.url || '')) fail('출처는 label과 http(s) url 필요 / 出典はlabelとurlが必要');
     return { label: s.label.trim(), url: s.url.trim() };
   });
-  if (t.type === 'fact' && !sources.length) fail('사실형 주제는 출처가 필요합니다 / 事実型には出典が必要です');
   return {
     id: typeof t.id === 'string' && /^[\w-]{1,40}$/.test(t.id) ? t.id : newId(8),
     type: t.type,
     title: pickBi(t.title),
     situation: pickBi(t.situation),
     criterion: pickBi(t.criterion),
-    asOf: pickBi(t.asOf),
+    asOf: blank(t.asOf) ? undefined : pickBi(t.asOf),
     items,
     sources,
     reviewed: t.reviewed === true,

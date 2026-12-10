@@ -118,7 +118,7 @@ function lobby() {
         h('p', { class: 'tagline-en' }, 'THINK. TALK. ALIGN.')),
       h('div', { class: 'section' }, h('span', { class: 'section-pill' }, inline('팀', 'チーム')), h('span', { class: 'chip' }, inline(`준비 ${ready}/${s.teams.length}`, `準備 ${ready}/${s.teams.length}`))),
       s.teams.length
-        ? h('ul', { class: 'team-grid' }, s.teams.map((x) => h('li', { class: x.ready ? 'is-ready' : '' },
+        ? h('ul', { class: `team-grid${s.teams.length > 9 ? ' compact' : ''}` }, s.teams.map((x) => h('li', { class: x.ready ? 'is-ready' : '' },
           h('strong', null, x.name), h('span', { class: 'chip' }, `👤 ${x.members}`), x.ready ? h('span', { class: 'ready-dot' }, '✓') : null)))
         : h('p', { class: 'muted' }, t('팀을 기다리는 중…', 'チームを待っています…')),
       h('div', { class: 'start-box panel' },
@@ -127,8 +127,9 @@ function lobby() {
           !s.topics.length ? h('option', null, '—') : null,
           s.topics.map((x) => h('option', { value: x.id, selected: x.id === s.selectedTopicId },
             `${x.reviewed ? '' : '⚠ '}${pair(x.title.ko, x.title.ja, ' / ')} (${x.count})`))),
-        h('button', { class: 'primary big', disabled: !s.teams.length || !topic, onclick: start }, t('시작', 'スタート')),
-        s.nextRoundNo > 1 ? endButton() : null,
+        h('div', { class: 'row start-row' }, // side by side, so the start box stays short enough for 14+ teams above it
+          h('button', { class: 'primary big', disabled: !s.teams.length || !topic, onclick: start }, t('시작', 'スタート')),
+          s.nextRoundNo > 1 ? endButton() : null),
       ),
     ),
   );
@@ -179,7 +180,7 @@ function submitted() {
       h('div', { class: 'big-emoji' }, '📮'),
       h('h1', null, t('모든 팀 제출 완료!', '全チーム提出完了!')),
       h('p', null, bi(state.round.topic.title)),
-      h('button', { class: 'primary big', onclick: () => emit('reveal') }, t('결과 발표', '結果発表'))),
+      h('button', { class: 'primary big', onclick: () => emit('reveal') }, t('정답 확인', '正解を見る'))),
   );
 }
 
@@ -202,9 +203,6 @@ function reveal() {
           it.fact ? h('div', { class: 'fact' }, bi(it.fact)) : null)))),
     answer.type === 'judgment' ? h('p', { class: 'muted center-text' },
       t('설정된 상황에 따른 기준 순위이며, 절대적인 정답은 아닙니다.', '設定された状況に基づく基準順位で、絶対的な正解ではありません。')) : null,
-    h('footer', { class: 'sources' },
-      h('div', null, t('기준', '基準'), ': ', inline(answer.asOf.ko, answer.asOf.ja)),
-      h('div', null, answer.sources.map((src) => h('a', { href: src.url, target: '_blank', rel: 'noopener' }, src.label)))),
     h('div', { class: 'center-text' }, h('button', { class: 'primary big', onclick: () => emit('ranking') }, t('결과 확인', '結果を見る'))),
   );
 }
@@ -254,7 +252,7 @@ const scoreText = (n, wide) => (wide ? `${n}` : t(`${n}점`, `${n}点`));
 // Teams entering or leaving the top 5 slide in from / out past the clipped bottom edge; the rest are only counted.
 // After round 1 there are no earlier standings: rows start at 0 with no medal and no ▲/▼.
 function board(total, first) {
-  const top = total.filter((e) => e.rank <= 5).length; // a tie at 5th can show one or two more
+  const top = Math.min(8, total.filter((e) => e.rank <= 5).length); // a tie at 5th shows more rows (up to 8; CSS shrinks them past 6)
   const list = h('ol', { class: 'board', style: `--n:${top}` });
   for (const [i, e] of total.entries()) {
     if (i >= top && e.prevPos >= top) continue; // never on screen
@@ -282,7 +280,7 @@ function board(total, first) {
   }
   setTimeout(() => sound.sfx('count', 1.2), 1400); // one "ti-ri-ri-ring" while every total counts up
   const more = total.length - top;
-  return [list, more > 0 ? h('p', { class: 'more-teams' }, inline(`외 ${more}팀`, `ほか ${more}チーム`)) : null];
+  return [h('div', { class: 'board-wrap' }, list), more > 0 ? h('p', { class: 'more-teams' }, inline(`외 ${more}팀`, `ほか ${more}チーム`)) : null];
 }
 
 // End of game, two screens: team podium -> (다음) -> MVP announcement. Each screen is built once and

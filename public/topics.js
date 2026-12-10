@@ -25,7 +25,7 @@ const newItem = () => ({ name: blankBi(), desc: blankBi(), fact: blankBi(), emoj
 function renderList() {
   listEl.replaceChildren(
     h('div', { class: 'row' }, h('h2', null, t('주제 목록', 'トピック一覧')),
-      h('button', { class: 'primary', onclick: () => edit({ type: 'fact', title: blankBi(), situation: blankBi(), criterion: blankBi(), asOf: blankBi(), items: [newItem(), newItem(), newItem()], sources: [], reviewed: false }) },
+      h('button', { class: 'primary', onclick: () => edit({ type: 'fact', title: blankBi(), situation: blankBi(), criterion: blankBi(), items: [newItem(), newItem(), newItem()], reviewed: false }) },
         t('+ 새 주제', '+ 新規'))),
     h('p', { class: 'muted' }, t('순서대로 출제됩니다. 대기실에서 바꿀 수도 있어요.', 'この順で出題されます。待機室で変更もできます。')),
     h('ul', { class: 'topic-list' }, topics.map((x) => h('li', { class: 'card' },
@@ -101,7 +101,7 @@ function renderAi() {
       [5, 6, 7, 8, 10].map((n) => h('option', { value: n, selected: n === ai.count }, n))),
     aiEnabled
       ? h('button', { class: 'primary', disabled: ai.busy, onclick: generate },
-        ai.busy ? t('만드는 중… (1~2분)', '作成中…(1〜2分)') : t('AI로 만들기 (웹 검색으로 출처 확인)', 'AIで作成(Web検索で出典確認)'))
+        ai.busy ? t('만드는 중… (1~2분)', '作成中…(1〜2分)') : t('AI로 만들기 (웹 검색으로 수치 확인)', 'AIで作成(Web検索で数値確認)'))
       : h('div', { class: 'stack' },
         h('p', { class: 'muted' }, t('API 키가 없어서 claude.ai 채팅을 이용해요: ① 프롬프트 복사 → ② claude.ai에 붙여넣기 → ③ 답변을 아래에 붙여넣기',
           'APIキーがないのでclaude.aiのチャットを使います:①プロンプトをコピー → ②claude.aiに貼り付け → ③回答を下に貼り付け')),
@@ -116,9 +116,8 @@ function renderAi() {
 function edit(topic) {
   if (!topic) return;
   draft = structuredClone(topic);
-  for (const k of ['title', 'situation', 'criterion', 'asOf']) draft[k] ??= blankBi();
+  for (const k of ['title', 'situation', 'criterion']) draft[k] ??= blankBi();
   for (const it of draft.items) for (const k of ['name', 'desc', 'fact']) it[k] ??= blankBi();
-  draft.sources ??= [];
   renderEditor();
   editorEl.scrollIntoView({ behavior: 'smooth' });
 }
@@ -151,7 +150,7 @@ function renderEditor() {
   const move = (i, dir) => { const j = i + dir; if (j < 0 || j >= d.items.length) return; [d.items[i], d.items[j]] = [d.items[j], d.items[i]]; renderEditor(); };
   editorEl.replaceChildren(h('div', { class: 'card stack' },
     h('h2', null, d.id ? t('주제 편집', 'トピック編集') : t('새 주제', '新しいトピック')),
-    !d.reviewed ? h('p', { class: 'warn' }, t('AI·붙여넣기로 만든 주제는 수치와 출처를 꼭 확인한 뒤 "검토 완료"를 체크하세요.', 'AIや貼り付けで作ったトピックは、数値と出典を必ず確認してから「確認済み」にチェックしてください。')) : null,
+    !d.reviewed ? h('p', { class: 'warn' }, t('AI·붙여넣기로 만든 주제는 수치를 꼭 확인한 뒤 "검토 완료"를 체크하세요.', 'AIや貼り付けで作ったトピックは、数値を必ず確認してから「確認済み」にチェックしてください。')) : null,
     h('div', { class: 'field' }, h('label', null, t('유형', 'タイプ')),
       h('select', { onchange: (e) => { d.type = e.target.value; } },
         h('option', { value: 'fact', selected: d.type === 'fact' }, '사실·데이터형 / 事実・データ型'),
@@ -159,7 +158,6 @@ function renderEditor() {
     biField(t('제목', 'タイトル'), d, 'title'),
     biField(t('상황·문제 설명', '状況・問題の説明'), d, 'situation', true),
     biField(t('순서 기준 (예: 가격이 높은 순)', '並べる基準(例:価格が高い順)'), d, 'criterion'),
-    biField(t('기준 시점·범위 (예: 2025년, 일본 내 매장)', '基準時点・範囲(例:2025年、日本国内店舗)'), d, 'asOf'),
 
     h('h3', null, t('항목 — 정답 순서대로 (1위부터)', '項目 — 正解の順に(1位から)')),
     h('p', { class: 'muted' }, t('참가자에게는 무작위 순서로 보여요. "힌트"에 정답을 알 수 있는 수치는 넣지 마세요.', '参加者にはランダムな順で表示されます。「ヒント」に答えがわかる数値は入れないでください。')),
@@ -175,15 +173,8 @@ function renderEditor() {
         h('input', { placeholder: 'https://…', value: it.image, oninput: (e) => { it.image = e.target.value.trim(); } }))))),
     h('button', { onclick: () => { d.items.push(newItem()); renderEditor(); } }, t('+ 항목 추가', '+ 項目を追加')),
 
-    h('h3', null, t('출처', '出典')),
-    d.sources.map((src, i) => h('div', { class: 'row' },
-      h('input', { placeholder: '이름 / 名前', value: src.label, oninput: (e) => { src.label = e.target.value; } }),
-      h('input', { placeholder: 'https://…', value: src.url, oninput: (e) => { src.url = e.target.value.trim(); } }),
-      h('button', { class: 'danger', onclick: () => { d.sources.splice(i, 1); renderEditor(); } }, '✕'))),
-    h('button', { onclick: () => { d.sources.push({ label: '', url: '' }); renderEditor(); } }, t('+ 출처 추가', '+ 出典を追加')),
-
     h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: d.reviewed, onchange: (e) => { d.reviewed = e.target.checked; } }),
-      t('검토 완료 (수치·출처를 확인했어요)', '確認済み(数値・出典を確認しました)')),
+      t('검토 완료 (수치를 확인했어요)', '確認済み(数値を確認しました)')),
     h('div', { class: 'row' },
       h('button', { onclick: () => { draft = null; renderEditor(); } }, t('취소', 'キャンセル')),
       h('button', { class: 'primary', onclick: save }, t('저장', '保存'))),

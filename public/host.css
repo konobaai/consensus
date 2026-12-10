@@ -1,6 +1,7 @@
 /* Big-screen host view: sized off the viewport so it reads from the back of the room. */
-body.host { font-size: clamp(15px, 1.25vw, 30px); }
-html:has(body.host)::before { left: auto; right: -62px; top: 34%; } /* keep the cyan ring off the title and source lines */
+/* Sized by width and height alike, so every screen fits a 16:9 window (or a short, wide one) without scrolling. */
+body.host { font-size: clamp(14px, min(1.25vw, 2.2vh), 30px); }
+html:has(body.host)::before { left: auto; right: -62px; top: 34%; } /* keep the cyan ring off the title */
 .host-wrap { min-height: 100vh; display: flex; flex-direction: column; }
 .host-wrap > main { flex: 1; padding: 1.2em 2em 1.5em; }
 .host-bar { display: flex; align-items: center; gap: 1em; padding: 0.5em 2em; background: #fff; border-bottom: 2px solid var(--lavender); }
@@ -28,10 +29,22 @@ button.big { font-size: 1.3em; padding: 0.8em 2.4em; }
 .lobby-hero .tagline-en { margin: 0; }
 .team-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(12em, 1fr)); gap: 0.6em; }
 .team-grid li { background: var(--lavender); border: 2px solid transparent; border-radius: 16px; padding: 0.45em 0.9em; display: flex; gap: 0.6em; align-items: center; }
-.team-grid li strong { flex: 1; color: var(--purple); }
+.team-grid li strong { flex: 1; color: var(--purple); line-height: 1.2; text-wrap: balance; }
+/* 10+ teams: smaller cards so the start button stays on screen */
+.team-grid.compact { gap: 0.4em; grid-template-columns: repeat(auto-fill, minmax(10.5em, 1fr)); }
+.team-grid.compact li { font-size: 0.88em; padding: 0.3em 0.7em; gap: 0.45em; }
+/* Lobby fills the window: the start box is always visible; only an extreme team count scrolls the team list. */
+.host-wrap.phase-lobby { height: 100vh; }
+.host-wrap.phase-lobby > main { min-height: 0; }
+.lobby { height: 100%; }
+.lobby-side { display: flex; flex-direction: column; min-height: 0; max-height: 100%; }
+.lobby-side .team-grid { min-height: 0; overflow: auto; }
+.start-box { flex: none; }
 .team-grid li.is-ready { border-color: var(--ok); }
 .ready-dot { display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--ok); color: #fff; font-weight: 800; }
 .start-box { margin-top: 1.2em; display: grid; gap: 0.7em; }
+.start-row > .primary { flex: 2; }
+.start-row > button:not(.primary) { flex: 1; }
 
 .play-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2em; align-items: start; }
 .host-topic h1 { font-size: 2.1em; }
@@ -45,19 +58,16 @@ button.big { font-size: 1.3em; padding: 0.8em 2.4em; }
 
 .answer-list .item { font-size: 1.1em; }
 .answer-list .item-body { min-height: 0; padding: 0.4em 0.9em; }
-.fact { margin-left: auto; text-align: right; color: var(--purple); font-weight: 600; font-size: 0.85em; flex: 1 1 55%; }
-.answer-list .item-text { flex: 1 1 45%; }
+.fact { margin-left: auto; text-align: right; color: var(--purple); font-weight: 600; font-size: 0.85em; flex: 0 1 auto; max-width: 45%; text-wrap: balance; }
+.answer-list .item-text { flex: 1 1 0; min-width: 0; text-wrap: balance; } /* names get the room the numbers don't need; no stray last word */
 .reveal .host-topic h1 { font-size: 1.7em; }
 .reveal-in { opacity: 0; animation: rise 0.55s ease-out forwards; }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .reveal-in { animation: none; opacity: 1; } }
 .answer-list:not(.two-col) { grid-template-rows: none !important; }
 .answer-list.two-col { grid-template-columns: 1fr 1fr; grid-auto-flow: column; column-gap: 1em; }
-.sources a { color: inherit; margin-right: 1.2em; text-decoration: none; }
-.sources { margin-top: 1.5em; font-size: 0.7em; color: var(--muted); opacity: 0.75; word-break: break-all; display: grid; gap: 0.2em; }
 .reveal .center-text { margin-top: 0.6em; }
-.reveal { padding-top: 0.5em !important; }
-.reveal .sources { margin-top: 0.6em; }
+.reveal { padding-top: 0.5em !important; padding-bottom: 0.5em !important; } /* 12 answers must fit a 720p screen */
 .reveal .host-topic p, .reveal .host-topic h1 { margin: 0.2em 0; }
 
 .ranking { max-width: 60em; margin: 0 auto; width: 100%; }
@@ -97,14 +107,17 @@ button.rank-row:hover { border-color: var(--edge); background: var(--lavender); 
 
 /* cumulative standings board (Kahoot-style, top 5). Rows sit at --i * step; changing --i slides them.
    Only the bottom edge clips, so teams leaving the top 5 slide out below it and shadows still show. */
-.board { list-style: none; padding: 0; margin: 0; position: relative; font-size: 1.15em; height: calc(var(--n) * 3.5em); clip-path: inset(-3em -3em 0 -3em); }
+.board { list-style: none; padding: 0; margin: 0; position: relative; font-size: calc(1.15em * min(1, 6 / var(--n))); height: calc(var(--n) * 3.5em); }
 .board-row {
   position: absolute; left: 0; right: 0; top: 0; height: 3.1em; font-size: 1em; padding: 0.3em 1.1em;
   transform: translateY(calc(var(--i) * 3.5em)); transition: transform 1.2s cubic-bezier(0.5, -0.15, 0.3, 1.2);
 }
 .more-teams { text-align: center; color: var(--muted); font-weight: 700; margin: 0.2em 0 0; }
 .rank-rows.two-col { grid-template-columns: 1fr 1fr; grid-auto-flow: column; gap: 0.4em 1em; }
-.rank-rows.two-col .rank-row { font-size: 1em; padding: 0.3em 1em; }
+.rank-rows.two-col .rank-row { font-size: 1em; padding: 0.3em 1em; min-height: 0; } /* buttons default to 48 px; 8 rows a column must fit */
+/* Standings: rows leaving the top 5 slide out below the board; the wrapper clips them out of the page height too
+   (clip-path alone only hides them), with room around the top and sides for the lifted row's shadow. */
+.board-wrap { overflow: hidden; padding: 1.5em 1.5em 0; margin: -1.5em -1.5em 0; }
 /* this round's ranking, revealed bottom-up (host.js rankShow): lower teams slide in, the top 3 pop */
 .rank-in { opacity: 0; animation: rank-in 0.35s cubic-bezier(0.3, 1.3, 0.5, 1) forwards; }
 .rank-in.top { animation: rank-top 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) forwards; }
@@ -161,9 +174,10 @@ button.rank-row:hover { border-color: var(--edge); background: var(--lavender); 
 .podium-name { font-size: 1.5em; font-weight: 800; text-align: center; line-height: 1.15; color: var(--ink); }
 .dim .p1 .podium-name { color: #fff; }
 .podium-block { width: 100%; display: grid; justify-items: center; align-content: start; gap: 0.5em; padding-top: 1.3em; border-radius: 22px 22px 0 0; color: #fff; }
-.p1 .podium-block { height: 40vh; background: var(--purple); }
-.p2 .podium-block { height: 31vh; background: #8E5CF2; }
-.p3 .podium-block { height: 24vh; background: #A983F5; }
+/* max(): never shorter than the medal plus both score lines, whatever the window's shape */
+.p1 .podium-block { height: max(40vh, 14.5em); background: var(--purple); }
+.p2 .podium-block { height: max(31vh, 12.5em); background: #8E5CF2; }
+.p3 .podium-block { height: max(24vh, 10.5em); background: #A983F5; }
 .p1 .podium-name { font-size: 1.9em; white-space: nowrap; }
 .podium-name { text-wrap: balance; }
 .spot .p1 .podium-block { box-shadow: 0 0 60px 10px rgba(255, 230, 150, 0.45); }

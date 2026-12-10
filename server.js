@@ -218,7 +218,7 @@ function hostView() {
     nextRoundNo: S.history.length + 1,
     round: inRound ? { no: R.no, endsAt: R.endsAt, topic: publicTopic(R) } : null,
     answer: inRound && ['reveal', 'ranking'].includes(S.phase)
-      ? { type: R.topic.type, items: R.topic.items, sources: R.topic.sources, asOf: R.topic.asOf }
+      ? { type: R.topic.type, items: R.topic.items }
       : null,
     ranking: inRound && RANKED.includes(S.phase) ? rankings() : null,
     final,

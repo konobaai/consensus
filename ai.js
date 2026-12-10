@@ -12,12 +12,10 @@ const EXAMPLE = {
   title: { ko: '아시아 7개국 인구 순위', ja: 'アジア7か国の人口ランキング' },
   situation: { ko: '다음 7개국을 2025년 인구가 많은 순서대로 배열하세요.', ja: '次の7か国を2025年の人口が多い順に並べてください。' },
   criterion: { ko: '인구가 많은 순 (1위 = 가장 많음)', ja: '人口が多い順(1位=最も多い)' },
-  asOf: { ko: '2025년 추계 (UN 세계인구전망 2024)', ja: '2025年推計(国連世界人口推計2024)' },
   items: [
     { name: { ko: '일본', ja: '日本' }, emoji: '🇯🇵', fact: { ko: '약 1억 2,300만 명', ja: '約1億2,300万人' } },
     { name: { ko: '…', ja: '…' }, emoji: '', fact: { ko: '…', ja: '…' } },
   ],
-  sources: [{ label: 'UN World Population Prospects 2024', url: 'https://population.un.org/wpp/' }],
 };
 
 export function topicPrompt(theme, count) {
@@ -29,7 +27,7 @@ export function topicPrompt(theme, count) {
 
 규칙:
 - 주제 유형을 고르세요. "fact"(사실·데이터형) 또는 "judgment"(상황 판단형).
-- fact: 확인 가능한 공식 자료만 쓰고, 웹 검색으로 수치를 직접 확인하세요. 출처 URL과 기준 시점(연도, 조사 범위, 단위, 상품 규격 등)을 꼭 적으세요. 검증하지 못한 수치는 절대 쓰지 마세요.
+- fact: 확인 가능한 공식 자료만 쓰고, 웹 검색으로 수치를 직접 확인하세요. 검증하지 못한 수치는 절대 쓰지 마세요. 연도·범위·단위처럼 순위가 갈리는 조건은 criterion이나 situation에 짧게 넣으세요(출처·기준 시점 항목은 따로 쓰지 않습니다).
 - judgment: 계절·장소·날씨·시간·인원·구조 요청 가능 여부 같은 조건을 situation에 구체적으로 쓰고, 전문가 가이드나 신뢰할 수 있는 자료에 근거한 기준 순위를 만드세요. situation 끝에 "설정된 조건에 따른 기준 순위"라는 점을 밝히세요.
 - 동점이 생기지 않는 항목만 고르세요.
 - items는 정답 순서(1위부터)로 나열하세요.

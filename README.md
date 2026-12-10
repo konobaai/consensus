@@ -33,9 +33,9 @@ Demo data: 8 teams of 3, two rounds.
 
 **Big screen**
 
-| Lobby: scan the QR to join | Answer reveal, with sources |
+| Lobby: scan the QR to join | Answer reveal |
 |---|---|
-| ![Lobby with the join QR code and teams getting ready](docs/images/host-lobby.png) | ![Correct order with the facts and sources](docs/images/host-reveal.png) |
+| ![Lobby with the join QR code and teams getting ready](docs/images/host-lobby.png) | ![Correct order with the facts](docs/images/host-reveal.png) |
 | **Cumulative standings: top 5, who moved** | **MVP announcement** |
 | ![Cumulative standings with points gained and rank changes](docs/images/host-standings.png) | ![The herald unrolls a scroll naming the MVP](docs/images/host-mvp.png) |
 
@@ -49,10 +49,10 @@ The MVP screenshot shows the built-in drawn character; at the event it shows the
   - An empty team is deleted if it has no scores yet.
   - An empty team that already has scores stays and keeps its total; rounds played while it is empty count as 0.
 - **Most-disputed items** (의견이 가장 갈린 항목): when team discussion starts, each team sees up to 3 items where members' individual ranks differ by 2 or more, with who put them where. This appears only when at least 2 members answered.
-- **Results flow:** reveal answers (sources shown faintly at the bottom) → ranking (tap a team to compare its answer with the correct one) → 다음 ▶ → cumulative standings → next question / end game. The ranking screen also has "게임 종료" (see the tip under End of game).
+- **Results flow:** reveal answers → ranking (tap a team to compare its answer with the correct one) → 다음 ▶ → cumulative standings → next question / end game. The ranking screen also has "게임 종료" (see the tip under End of game).
 - **This round's ranking** lists every team. With 6 or more teams it switches to two compact columns with bare-number scores, so up to 16 teams fit on one 1080p screen.
 - **Cumulative standings** animate Kahoot-style. Rows start at the previous standings, the round's points are added, and teams slide to their new places.
-  - The big screen shows only the top 5 (all teams tied at 5th included), then "외 N팀 · ほか N チーム" (N more teams).
+  - The big screen shows only the top 5 (teams tied at 5th included, up to 8 rows), then "외 N팀 · ほか N チーム" (N more teams).
   - Teams entering or leaving the top 5 slide in from, or out below, the bottom edge.
   - Players' phones reveal their own team's cumulative rank at this point.
 - **Individual scores** are calculated every round but shown nowhere until the end of the game. A round a player didn't answer counts as 0.
@@ -98,6 +98,8 @@ Notes:
 - **Ended by mistake?** "게임 계속하기" (continue game) goes back to the lobby with all scores kept.
 
 ### Design
+
+- **Big screen fits the window:** text is sized by the window's width and height, so every host screen fits a 16:9 or 4:3 screen without scrolling (checked at 1280×720 and 1024×768 with 14 teams and 12-item topics). With 10 or more teams the lobby cards get smaller so the start button stays in view.
 
 - **Style:** follows `references/light-theme-concept.png` from `consensus-app-kit` (Light App Kit 1.0).
   - White background with purple section labels.
@@ -180,10 +182,11 @@ Every push to `main` redeploys automatically.
 - **No API key (default):**
   - **Topic creation:** on the topics page, "프롬프트 복사" (copy prompt) → paste into a claude.ai chat → paste the reply (JSON) back → review and save.
   - **One-line comments:** fixed Korean/Japanese sentences picked from the score and the "discussion effect" (team score vs. members' average).
-- **With `ANTHROPIC_API_KEY`:** Claude writes topics directly, checking sources with web search, and writes each team's one-line comment.
+- **With `ANTHROPIC_API_KEY`:** Claude writes topics directly, checking the numbers with web search, and writes each team's one-line comment.
   - Create a key at https://platform.claude.com (add credits, then Settings → API Keys).
   - Never put the key in code or on GitHub.
-- AI-made topics are saved as "⚠ 검토 필요" (needs review). Check the numbers and sources, then tick "검토 완료" (reviewed).
+- AI-made topics are saved as "⚠ 검토 필요" (needs review). Check the numbers, then tick "검토 완료" (reviewed).
+- Topics carry no separate sources or reference period: conditions that decide the order (year, scope, unit) go in the criterion or the situation.
 
 ## Event-day checklist
 
@@ -205,7 +208,7 @@ db.js       Neon Postgres, or a local JSON file
 ai.js       Claude calls (optional)
 public/     index.html + play.js (players) · host.html + host.js (big screen) · topics.html + topics.js (topic manager)
             sound.js (music and sound effects) · settings.js (⚙ popup) · common.js (shared helpers, main language)
-data/seed-topics.json   3 starter topics with sources
+data/seed-topics.json   3 starter topics
 docs/images/            README screenshots and the tech-stack diagram
 docs/brag.mp4           23-second intro video (made-up players, drawn MVP character)
 private/    the MVP picture (git-ignored, never committed): the default on a computer that has it

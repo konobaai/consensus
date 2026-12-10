@@ -57,7 +57,7 @@ test('rule comment reflects discussion effect', () => {
   assert.match(ruleComment({ score: 40, indivAvg: 70 }).ko, /30점 더 좋/);
 });
 
-test('validateTopic requires bilingual text and sources for facts, and hides answer in ids', () => {
+test('validateTopic requires bilingual text, keeps sources optional, and hides answer in ids', () => {
   const bi = (s) => ({ ko: s, ja: s });
   const topic = {
     type: 'fact', title: bi('t'), situation: bi('s'), criterion: bi('c'), asOf: bi('2025'),
@@ -67,6 +67,8 @@ test('validateTopic requires bilingual text and sources for facts, and hides ans
   const v = validateTopic(topic);
   assert.equal(v.items.length, 3);
   assert.notEqual(v.items[0].id, 'x');
-  assert.throws(() => validateTopic({ ...topic, sources: [] }), /출처/);
+  assert.doesNotThrow(() => validateTopic({ ...topic, sources: [], asOf: undefined })); // sources and asOf are optional
+  assert.doesNotThrow(() => validateTopic({ ...topic, sources: [{ label: '', url: '' }], asOf: { ko: '', ja: '' } })); // the editor's blanks
+  assert.throws(() => validateTopic({ ...topic, sources: [{ label: 'x', url: 'ftp://x' }] }), /출처/);
   assert.throws(() => validateTopic({ ...topic, title: { ko: 'only ko' } }), /제목/);
 });
