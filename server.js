@@ -519,6 +519,15 @@ function registerHost(socket) {
     if (S.selectedTopicId === id) S.selectedTopicId = topics[0]?.id ?? null;
     return saveTopics().then(() => undefined);
   }));
+  // Topics page drag-and-drop: every topic id in its new order (the game asks them in this order).
+  socket.on('topic:reorder', handler(({ ids }) => {
+    const byId = Object.fromEntries(topics.map((t) => [t.id, t]));
+    if (!Array.isArray(ids) || ids.length !== topics.length || new Set(ids).size !== ids.length || !ids.every((id) => byId[id])) {
+      return '순서를 저장할 수 없어요. 새로고침 후 다시 해 주세요 / 順番を保存できません。再読み込みしてください';
+    }
+    topics = ids.map((id) => byId[id]);
+    return saveTopics().then(() => undefined);
+  }));
   socket.on('topic:prompt', ({ theme, count } = {}, ack) => ack?.(ai.topicPrompt(clean(theme, 200), Number(count) || 7)));
   socket.on('topic:parse', ({ text } = {}, ack) => {
     try { ack?.({ ok: true, topic: ai.extractJson(String(text)) }); } catch { ack?.({ ok: false, error: 'JSON을 읽을 수 없어요 / JSONを読み取れません' }); }

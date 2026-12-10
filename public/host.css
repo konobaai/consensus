@@ -92,6 +92,12 @@ button.rank-row:hover { border-color: var(--edge); background: var(--lavender); 
 .topic-list { list-style: none; padding: 0; display: grid; gap: 0.6em; }
 .topic-list li { display: flex; justify-content: space-between; gap: 1em; align-items: center; }
 .topic-list li .row { flex: 0 0 auto; }
+.topic-list li { flex-wrap: wrap; }
+.topic-list li .grow { flex: 1 1 10em; min-width: 0; } /* the title keeps at least 10em; the buttons wrap below it if needed */
+.topic-list li .row { margin-left: auto; }
+.topic-list .drag { cursor: grab; color: var(--purple); font-size: 1.4em; line-height: 1; padding: 0.1em 0.2em; user-select: none; touch-action: none; }
+.topic-list .order { min-width: 1.4em; text-align: center; color: var(--purple); }
+.topic-list .ghost { opacity: 0.4; }
 .field { display: grid; gap: 0.3em; }
 .field label, .stack > label { font-size: 0.85em; font-weight: 600; color: var(--muted); }
 .edit-items { list-style: none; padding: 0; display: grid; gap: 0.8em; }

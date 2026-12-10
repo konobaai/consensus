@@ -34,9 +34,10 @@ function renderList() {
         t('+ 새 주제', '+ 新規')),
       // every topic as one JSON list; pasting the list back below saves them all
       h('button', { onclick: async () => copyJson(await Promise.all(topics.map((x) => call('topic:get', { id: x.id })))) }, t('전체 JSON 복사', '全JSONコピー'))),
-    h('p', { class: 'muted' }, t('순서대로 출제됩니다. 대기실에서 바꿀 수도 있어요.', 'この順で出題されます。待機室で変更もできます。')),
-    h('ul', { class: 'topic-list' }, topics.map((x) => h('li', { class: 'card' },
-      h('div', null, h('strong', null, bi(x.title)),
+    h('p', { class: 'muted' }, t('위에서부터 순서대로 출제돼요. ⠿를 끌어서 순서를 바꿀 수 있어요. 대기실에서 바꿀 수도 있어요.', '上から順に出題されます。⠿をドラッグして順番を変えられます。待機室でも変更できます。')),
+    sortableList(h('ul', { class: 'topic-list' }, topics.map((x, i) => h('li', { class: 'card', 'data-id': x.id },
+      h('span', { class: 'drag', title: '끌어서 순서 바꾸기 / ドラッグで並べ替え' }, '⠿'), h('b', { class: 'order' }, `${i + 1}`),
+      h('div', { class: 'grow' }, h('strong', null, bi(x.title)),
         h('div', { class: 'muted' }, x.type === 'fact' ? '사실형 / 事実型' : '상황 판단형 / 状況判断型', ` · ${x.count}`,
           x.reviewed ? '' : ' · ⚠ 검토 필요 / 要確認')),
       h('div', { class: 'row' },
@@ -47,8 +48,21 @@ function renderList() {
           if (!confirm(`'${x.title.ko}' 삭제할까요? / 削除しますか?`)) return;
           const r = await call('topic:delete', { id: x.id });
           if (!r.ok) alert(r.error);
-        } }, t('삭제', '削除')))))),
+        } }, t('삭제', '削除'))))))),
   );
+}
+
+// Drag a topic by its ⠿ handle to change the order; the server saves it and every page gets the new list.
+function sortableList(ul) {
+  Sortable.create(ul, {
+    handle: '.drag', animation: 150, ghostClass: 'ghost',
+    onEnd: async (e) => {
+      if (e.oldIndex === e.newIndex) return;
+      const r = await call('topic:reorder', { ids: [...ul.children].map((li) => li.dataset.id) });
+      if (!r.ok) { alert(r.error); renderList(); }
+    },
+  });
+  return ul;
 }
 
 // MVP announcement picture: kept in the server's database (not in git), shown on the big screen at /herald-image.

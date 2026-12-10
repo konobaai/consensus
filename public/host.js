@@ -126,7 +126,7 @@ function lobby() {
         h('select', { onchange: (e) => emit('selectTopic', { id: e.target.value }) },
           !s.topics.length ? h('option', null, '—') : null,
           s.topics.map((x) => h('option', { value: x.id, selected: x.id === s.selectedTopicId },
-            `${x.reviewed ? '' : '⚠ '}${pair(x.title.ko, x.title.ja, ' / ')} (${x.count})`))),
+            `${x.reviewed ? '' : '⚠ '}${pair(x.title.ko, x.title.ja, ' / ')}`))),
         h('div', { class: 'row start-row' }, // side by side, so the start box stays short enough for 14+ teams above it
           h('button', { class: 'primary big', disabled: !s.teams.length || !topic, onclick: start }, t('시작', 'スタート')),
           s.nextRoundNo > 1 ? endButton() : null),

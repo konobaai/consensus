@@ -20,7 +20,7 @@ A smaller total rank difference means more points, so rankings come out the same
 | URL | Who | What it does |
 |---|---|---|
 | `/host?key=ADMIN_KEY` | Host (big screen) | Opens on a title screen ("Made by Jasper"); PLAY goes to the lobby with the QR code and starts the music, and the logo in the lobby's top bar goes back. A refresh stays on the current screen (the music resumes on the next click). Starts rounds. Timers can be extended (+30s / +1min) or ended early. Then: reveal answers → this round's ranking → cumulative standings → next question or end of game (team podium → MVP announcement). The game can also end straight from this round's ranking. Also resets the session. |
-| `/topics?key=ADMIN_KEY` | Host | Add, edit and delete topics, generate topics with AI, upload the MVP announcement picture |
+| `/topics?key=ADMIN_KEY` | Host | Add, edit, delete and reorder topics (drag ⠿), copy them as JSON, generate topics with AI, upload the MVP announcement picture |
 | QR link (`/?s=SESSION_ID`) | Players (phones) | Nickname → create or join a team (can leave while in the lobby) → individual ranking → team ranking (with 🔥 most-disputed items) → results → final results |
 
 ### Screenshots
@@ -193,7 +193,7 @@ Every push to `main` redeploys automatically.
 - [ ] Press "세션 초기화" (reset session) to clear test teams and scores. This makes a new QR code.
 - [ ] On the live site, upload the MVP picture on the topics page (`private/herald.png`), if it isn't there yet. A local server uses `private/` by itself.
 - [ ] Open the host screen 5 minutes early to wake the server.
-- [ ] Check the topic order: topics are asked in the topics-page order and can be changed in the lobby.
+- [ ] Check the topic order: topics are asked top to bottom as listed on the topics page (drag ⠿ to reorder); the lobby can also pick another one.
 - [ ] Do one rehearsal round with 2–3 phones.
 - [ ] Put the big screen's browser in full screen (F11 / ⌃⌘F).
 - [ ] Connect the big screen's laptop to the venue speakers, press PLAY on the title screen (the music starts there), and set the volume in ⚙.
